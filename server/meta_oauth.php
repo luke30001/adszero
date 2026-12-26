@@ -68,6 +68,7 @@ if ($redirectUri !== $allowedRedirectUri) {
 $query = http_build_query([
     'client_id' => $clientId,
     'client_secret' => $clientSecret,
+    'redirect_uri' => $redirectUri,
     'code' => $code,
 ]);
 $url = 'https://graph.facebook.com/' . rawurlencode($graphVersion) . '/oauth/access_token?' . $query;
