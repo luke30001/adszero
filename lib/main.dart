@@ -38,7 +38,6 @@ void main() {
   const String defaultMetaConfigId = '1173415095599528';
   const String metaAppIdDefine = String.fromEnvironment('META_APP_ID');
   const String metaConfigIdDefine = String.fromEnvironment('META_CONFIG_ID');
-  const String metaAppSecretDefine = String.fromEnvironment('META_APP_SECRET');
   final String metaAppId =
       (Platform.environment['META_APP_ID'] ??
               (metaAppIdDefine.isEmpty ? defaultMetaAppId : metaAppIdDefine))
@@ -49,7 +48,6 @@ void main() {
                   ? defaultMetaConfigId
                   : metaConfigIdDefine))
           .trim();
-  final String metaAppSecret = _readMetaAppSecret(metaAppSecretDefine);
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   final ImageStore imageStore = const ImageStore(
@@ -74,7 +72,6 @@ void main() {
   final MetaOAuthPort metaOAuthPort = WebMetaOAuthAdapter(
     navigatorKey: navigatorKey,
     appId: metaAppId,
-    appSecret: metaAppSecret,
     configId: metaConfigId,
   );
 
@@ -114,40 +111,3 @@ void main() {
     ),
   );
 }
-
-/// Legge `META_APP_SECRET` dall'ambiente, dal dart-define o da un file locale.
-///
-/// Su macOS sandboxed l'app può leggere solo il proprio container, quindi
-/// controlla prima `Library/Containers/<bundle-id>/Data/...` e poi
-/// `~/.config/adszero/meta_app_secret` per le esecuzioni non sandboxed.
-String _readMetaAppSecret(String defineValue) {
-  final String fromEnvironment =
-      (Platform.environment['META_APP_SECRET'] ?? defineValue).trim();
-  if (fromEnvironment.isNotEmpty) {
-    return fromEnvironment;
-  }
-  final String home = (Platform.environment['HOME'] ?? '').trim();
-  if (home.isEmpty) {
-    return '';
-  }
-  final List<String> candidates = <String>[
-    '$home/Library/Containers/com.example.adszero/Data/Library/Application Support/adszero/meta_app_secret',
-    '$home/.config/adszero/meta_app_secret',
-  ];
-  for (final String path in candidates) {
-    try {
-      final File file = File(path);
-      if (!file.existsSync()) {
-        continue;
-      }
-      final String secret = file.readAsStringSync().trim();
-      if (secret.isNotEmpty) {
-        return secret;
-      }
-    } catch (_) {
-      // File non leggibile: prova il percorso successivo.
-    }
-  }
-  return '';
-}
-

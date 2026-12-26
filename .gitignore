@@ -53,3 +53,4 @@ app.*.map.json
 *.secret
 meta_app_secret
 /secrets/
+server/meta_config.php

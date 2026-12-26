@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -19,8 +20,9 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
   const WebMetaOAuthAdapter({
     required this.navigatorKey,
     required this.appId,
-    this.appSecret = '',
     this.configId = '',
+    this.oauthProxyUrl =
+        'https://chatto.altervista.org/adszero/meta_oauth.php',
     this.graphApiVersion = 'v21.0',
     this.scopes = const <String>[
       'public_profile',
@@ -46,8 +48,9 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
   /// App ID dell'app Meta (configurato in `META_APP_ID`).
   final String appId;
 
-  /// Chiave segreta dell'app Meta, necessaria per lo scambio del code.
-  final String appSecret;
+  /// Endpoint PHP server-side che scambia il `code` mantenendo il secret
+  /// dell'app lontano dal client (vedi `server/meta_oauth.php`).
+  final String oauthProxyUrl;
 
   /// ID della configurazione Facebook Login for Business per Unified Login.
   final String configId;
@@ -138,14 +141,6 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
         'META_CONFIG_ID non configurato per il login Instagram.',
       );
     }
-    final String secret = appSecret.trim();
-    if (secret.isEmpty) {
-      throw const MetaOAuthException(
-        'META_APP_SECRET non configurato. Imposta la variabile d\'ambiente '
-        'META_APP_SECRET oppure --dart-define=META_APP_SECRET=... per '
-        'completare il login Instagram.',
-      );
-    }
     final NavigatorState? navigator = navigatorKey.currentState;
     if (navigator == null) {
       throw const MetaOAuthException(
@@ -196,11 +191,7 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
       );
     }
 
-    final String accessToken = await _exchangeCodeForToken(
-      clientId: clientId,
-      secret: secret,
-      code: code,
-    );
+    final String accessToken = await _exchangeCodeForToken(code: code);
     final List<AccountPage> accounts = await _fetchInstagramAccounts(
       accessToken,
     );
@@ -210,23 +201,24 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
     );
   }
 
-  Future<String> _exchangeCodeForToken({
-    required String clientId,
-    required String secret,
-    required String code,
-  }) async {
-    final Uri uri = Uri.https(
-      'graph.facebook.com',
-      '/$graphApiVersion/oauth/access_token',
-      <String, String>{
-        'client_id': clientId,
-        'client_secret': secret,
-        'code': code,
-      },
+  Future<String> _exchangeCodeForToken({required String code}) async {
+    final String proxyUrl = oauthProxyUrl.trim();
+    if (proxyUrl.isEmpty) {
+      throw const MetaOAuthException(
+        'Endpoint proxy OAuth Meta non configurato.',
+      );
+    }
+    final List<int> payload = utf8.encode(
+      'code=${Uri.encodeQueryComponent(code)}'
+      '&redirect_uri=${Uri.encodeQueryComponent(redirectUri)}',
     );
     final WebResponse response;
     try {
-      response = await Web(uri.toString()).get();
+      response = await Web.raw(
+        proxyUrl,
+        payload,
+        contentType: 'application/x-www-form-urlencoded',
+      ).post();
     } catch (_) {
       throw const MetaOAuthException(
         'Scambio del codice Meta fallito. Verifica la connessione di rete.',

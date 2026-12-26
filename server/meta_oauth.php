@@ -15,6 +15,14 @@
  */
 
 header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     http_response_code(405);
@@ -26,6 +34,16 @@ $clientId = getenv('META_APP_ID') ?: '1059230896429348';
 $clientSecret = getenv('META_APP_SECRET') ?: '';
 $allowedRedirectUri = 'https://www.sofiaprints.com/oauth/meta/callback';
 $graphVersion = 'v21.0';
+
+if ($clientSecret === '') {
+    $configFile = __DIR__ . '/meta_config.php';
+    if (is_file($configFile)) {
+        $config = require $configFile;
+        if (is_array($config) && isset($config['app_secret'])) {
+            $clientSecret = trim((string) $config['app_secret']);
+        }
+    }
+}
 
 if ($clientSecret === '') {
     http_response_code(500);

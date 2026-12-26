@@ -4,7 +4,7 @@ A new Flutter project.
 
 **Open source** con licenza [MIT](LICENSE).
 
-Nessun segreto è incluso nel repository: `META_APP_SECRET` e `OPENROUTER_API_KEY` vanno forniti tramite variabili d'ambiente, `--dart-define` o file locali ignorati da Git (vedi sotto).
+Nessun segreto è incluso nel repository: `OPENROUTER_API_KEY` va fornita tramite variabile d'ambiente o `--dart-define`; il `META_APP_SECRET` resta solo sul server PHP che espone il proxy OAuth.
 
 ## OAuth Meta
 
@@ -19,7 +19,9 @@ Configurazione già presente nella dashboard dell'app:
 - Permessi aggiunti ai casi d'uso: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`
 - `META_APP_ID` e `META_CONFIG_ID` hanno come default i valori dell'app in `lib/main.dart`.
 
-Per il login Instagram serve `META_APP_SECRET` (chiave segreta dell'app Meta): può essere impostato con la variabile d'ambiente `META_APP_SECRET`, con `--dart-define=META_APP_SECRET=...`, oppure salvato in `~/Library/Containers/com.example.adszero/Data/Library/Application Support/adszero/meta_app_secret` (sandbox macOS) o `~/.config/adszero/meta_app_secret` (esecuzione non sandboxed).
+Lo scambio del `code` OAuth avviene tramite il proxy PHP server-side `https://chatto.altervista.org/adszero/meta_oauth.php` (sorgente in `server/meta_oauth.php`, senza segreti nel repo). Il `META_APP_SECRET` è configurato solo sul server in `adszero/meta_config.php` (ignorato da Git). L'app non contiene né richiede il secret Meta.
+
+GitHub Pages: https://luke30001.github.io/adszero/
 
 ## Getting Started
 
