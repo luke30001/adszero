@@ -8,12 +8,27 @@ import '../../core/Fondazione/BrandProfile/Logo.dart';
 import '../../core/Fondazione/BrandProfile/StoredBrand.dart';
 import '../../core/Fondazione/SocialAccount/Social.dart';
 import '../../core/Fondazione/SocialCollection/Post.dart';
+import '../../core/ProduzioneInvio/Creation/CreativeChatAgent.dart';
+import '../../core/ProduzioneInvio/Creation/CreativeContentGenerator.dart';
+import '../../core/ProduzioneInvio/Creation/PromptIdeasGenerator.dart';
+import '../../ports/inbound/AcceptReputationRisksInputPort.dart';
+import '../../ports/inbound/AnalyzeReputationRisksInputPort.dart';
+import '../../ports/inbound/CreationDraftsInputPort.dart';
+import '../../ports/inbound/FixReputationRisksInputPort.dart';
+import '../../ports/inbound/GenerateCreativeImageInputPort.dart';
 import '../../ports/inbound/ListAccountPagesInputPort.dart';
+import '../../ports/inbound/LoadAppSettingsInputPort.dart';
 import '../../ports/inbound/MetaOAuthInputPort.dart';
+import '../../ports/inbound/PublishSocialPostInputPort.dart';
 import '../../ports/inbound/RefreshSocialPostsInputPort.dart';
+import '../../ports/inbound/SaveAppSettingsInputPort.dart';
 import '../../ports/inbound/SaveBrandInputPort.dart';
+import '../../ports/inbound/TestOpenRouterKeyInputPort.dart';
+import 'CreationPage.dart';
 import 'CyberRiskPage.dart';
+import 'DiscoveryPage.dart';
 import 'LiquidGlass.dart';
+import 'ReputationRiskPage.dart';
 import 'SocialFormDialog.dart';
 import 'SocialListEditor.dart';
 import 'SocialPostsPage.dart';
@@ -30,6 +45,18 @@ class BrandDetails extends StatefulWidget {
     required this.metaOAuth,
     required this.refreshSocialPosts,
     this.onChanged,
+    this.analyzeReputationRisks,
+    this.acceptReputationRisks,
+    this.fixReputationRisks,
+    this.publishPost,
+    this.creativeChatAgent,
+    this.creativeContentGenerator,
+    this.promptIdeasGenerator,
+    this.generateCreativeImage,
+    this.creationDrafts,
+    this.loadSettings,
+    this.saveSettings,
+    this.testOpenRouterKey,
   });
 
   final StoredBrand entry;
@@ -40,6 +67,19 @@ class BrandDetails extends StatefulWidget {
 
   /// Invocata dopo una modifica al brand o ai suoi social.
   final VoidCallback? onChanged;
+
+  final AnalyzeReputationRisksInputPort? analyzeReputationRisks;
+  final AcceptReputationRisksInputPort? acceptReputationRisks;
+  final FixReputationRisksInputPort? fixReputationRisks;
+  final PublishSocialPostInputPort? publishPost;
+  final CreativeChatAgent? creativeChatAgent;
+  final CreativeContentGenerator? creativeContentGenerator;
+  final PromptIdeasGenerator? promptIdeasGenerator;
+  final GenerateCreativeImageInputPort? generateCreativeImage;
+  final CreationDraftsInputPort? creationDrafts;
+  final LoadAppSettingsInputPort? loadSettings;
+  final SaveAppSettingsInputPort? saveSettings;
+  final TestOpenRouterKeyInputPort? testOpenRouterKey;
 
   @override
   State<BrandDetails> createState() => _BrandDetailsState();
@@ -70,6 +110,9 @@ class _BrandDetailsState extends State<BrandDetails> {
           refreshSocialPosts: widget.refreshSocialPosts,
           initialBrand: _brand,
           editHash: widget.entry.hash,
+          loadSettings: widget.loadSettings,
+          saveSettings: widget.saveSettings,
+          testOpenRouterKey: widget.testOpenRouterKey,
         ),
       ),
     );
@@ -235,6 +278,84 @@ class _BrandDetailsState extends State<BrandDetails> {
         setState(() => _busy = false);
       }
     }
+  }
+
+  Future<void> _openReputationRisk() async {
+    final AnalyzeReputationRisksInputPort? analyze = widget.analyzeReputationRisks;
+    final AcceptReputationRisksInputPort? accept = widget.acceptReputationRisks;
+    final FixReputationRisksInputPort? fix = widget.fixReputationRisks;
+    if (_busy || analyze == null || accept == null || fix == null) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => ReputationRiskPage(
+          brand: _brand,
+          brandHash: widget.entry.hash,
+          saveBrand: widget.saveBrand,
+          analyzeRisks: analyze,
+          acceptRisks: accept,
+          fixRisks: fix,
+          publishPost: widget.publishPost,
+          onBrandChanged: (Brand brand) {
+            if (!mounted) {
+              return;
+            }
+            setState(() => _brand = brand);
+            widget.onChanged?.call();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCreation() async {
+    final CreativeChatAgent? chat = widget.creativeChatAgent;
+    final CreativeContentGenerator? generator = widget.creativeContentGenerator;
+    final PromptIdeasGenerator? ideas = widget.promptIdeasGenerator;
+    final GenerateCreativeImageInputPort? image = widget.generateCreativeImage;
+    final CreationDraftsInputPort? drafts = widget.creationDrafts;
+    final PublishSocialPostInputPort? publish = widget.publishPost;
+    if (_busy ||
+        chat == null ||
+        generator == null ||
+        ideas == null ||
+        image == null ||
+        drafts == null ||
+        publish == null) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => CreationPage(
+          brand: _brand,
+          chatAgent: chat,
+          contentGenerator: generator,
+          ideasGenerator: ideas,
+          generateImage: image,
+          publishPost: publish,
+          drafts: drafts,
+          onBrandChanged: (Brand brand) {
+            if (!mounted) {
+              return;
+            }
+            setState(() => _brand = brand);
+            widget.onChanged?.call();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDiscovery() async {
+    if (_busy) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => DiscoveryPage(brand: _brand),
+      ),
+    );
   }
 
   Future<void> _copyHash() async {
@@ -517,6 +638,58 @@ class _BrandDetailsState extends State<BrandDetails> {
                                     ],
                                   ),
                                 ),
+                                if (widget.analyzeReputationRisks != null ||
+                                    widget.creativeChatAgent != null) ...<Widget>[
+                                  const SizedBox(height: 16),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    child: Text(
+                                      'Strumenti AI',
+                                      style: theme.textTheme.headlineSmall
+                                          ?.copyWith(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w700,
+                                            color: LiquidColors.ink,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  if (widget.analyzeReputationRisks != null &&
+                                      widget.acceptReputationRisks != null &&
+                                      widget.fixReputationRisks != null)
+                                    _buildToolCard(
+                                      theme,
+                                      icon: Icons.shield_outlined,
+                                      title: 'Analisi rischi',
+                                      subtitle:
+                                          'Seleziona i post, analizza i rischi reputazionali e scegli se accettare o correggere.',
+                                      onTap: _openReputationRisk,
+                                    ),
+                                  if (widget.creativeChatAgent != null &&
+                                      widget.creativeContentGenerator != null &&
+                                      widget.promptIdeasGenerator != null &&
+                                      widget.generateCreativeImage != null &&
+                                      widget.creationDrafts != null &&
+                                      widget.publishPost != null)
+                                    _buildToolCard(
+                                      theme,
+                                      icon: Icons.auto_awesome_rounded,
+                                      title: 'Crea con AI',
+                                      subtitle:
+                                          'Chatbot per brief, bozze immagine o video, idee prompt e pubblicazione.',
+                                      onTap: _openCreation,
+                                    ),
+                                  _buildToolCard(
+                                    theme,
+                                    icon: Icons.person_search_outlined,
+                                    title: 'Scopri nuovi utenti',
+                                    subtitle:
+                                        'Ricerca profili affini a partire dai follower autorizzati.',
+                                    onTap: _openDiscovery,
+                                  ),
+                                ],
                                 const SizedBox(height: 16),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -726,6 +899,66 @@ class _BrandDetailsState extends State<BrandDetails> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildToolCard(
+    ThemeData theme, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassCard(
+        radius: 24,
+        padding: const EdgeInsets.all(14),
+        onTap: onTap,
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: LiquidColors.secondary.withValues(alpha: 0.12),
+              ),
+              child: Icon(icon, color: LiquidColors.secondary, size: 21),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: LiquidColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: LiquidColors.ink.withValues(alpha: 0.62),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: LiquidColors.ink.withValues(alpha: 0.55),
+            ),
+          ],
         ),
       ),
     );

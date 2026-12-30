@@ -4,7 +4,26 @@ A new Flutter project.
 
 **Open source** con licenza [MIT](LICENSE).
 
-Nessun segreto è incluso nel repository: `OPENROUTER_API_KEY` va fornita tramite variabile d'ambiente o `--dart-define`; il `META_APP_SECRET` resta solo sul server PHP che espone il proxy OAuth.
+Le chiavi locali possono essere inserite in `lib/cred.dart`, copiato da `lib/cred.example.dart` e ignorato da Git, oppure tramite variabili d'ambiente o `--dart-define`. In alternativa sono modificabili a runtime dalla Home dell'app tramite l'icona **Impostazioni**: i valori vengono salvati in `assets/Settings/settings.json` con cifratura AES-256-GCM, come gli altri dati persistenti, e hanno precedenza sui valori di default.
+
+## Credenziali locali
+
+Copia il template e inserisci le chiavi hardcoded:
+
+```bash
+cp lib/cred.example.dart lib/cred.dart
+```
+
+```dart
+class Cred {
+  static const String metaAppId = '...';
+  static const String metaConfigId = '...';
+  static const String metaAppSecret = '...';
+  static const String openRouterApiKey = '...';
+}
+```
+
+`lib/cred.dart` è ignorato da Git: non committarlo. L'app chiama direttamente le API di Meta Graph e OpenRouter.
 
 ## OAuth Meta
 
@@ -19,7 +38,7 @@ Configurazione già presente nella dashboard dell'app:
 - Permessi aggiunti ai casi d'uso: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`
 - `META_APP_ID` e `META_CONFIG_ID` hanno come default i valori dell'app in `lib/main.dart`.
 
-Lo scambio del `code` OAuth avviene tramite il proxy PHP server-side `https://chatto.altervista.org/adszero/meta_oauth.php` (sorgente in `server/meta_oauth.php`, senza segreti nel repo). Il `META_APP_SECRET` è configurato solo sul server in `adszero/meta_config.php` (ignorato da Git). L'app non contiene né richiede il secret Meta.
+Lo scambio del `code` OAuth avviene direttamente da `graph.facebook.com` usando `Cred.metaAppSecret` (oppure `META_APP_SECRET` da ambiente/`--dart-define`). Le chiamate a Meta Graph API e OpenRouter sono dirette, senza proxy PHP.
 
 GitHub Pages: https://luke30001.github.io/adszero/
 

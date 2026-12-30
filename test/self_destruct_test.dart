@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:adszero/adapters/persistence/FileSelfDestructAdapter.dart';
 import 'package:adszero/adapters/ui/HomePage.dart';
+import 'package:adszero/core/Fondazione/AppSettings/AppSettings.dart';
 import 'package:adszero/core/Fondazione/BrandProfile/Brand.dart';
 import 'package:adszero/core/Fondazione/BrandProfile/StoredBrand.dart';
 import 'package:adszero/core/Fondazione/SocialAccount/AccountPage.dart';
@@ -12,8 +13,10 @@ import 'package:adszero/ports/inbound/DeleteBrandInputPort.dart';
 import 'package:adszero/ports/inbound/DestroyAllDataInputPort.dart';
 import 'package:adszero/ports/inbound/ListAccountPagesInputPort.dart';
 import 'package:adszero/ports/inbound/ListBrandsInputPort.dart';
+import 'package:adszero/ports/inbound/LoadAppSettingsInputPort.dart';
 import 'package:adszero/ports/inbound/MetaOAuthInputPort.dart';
 import 'package:adszero/ports/inbound/RefreshSocialPostsInputPort.dart';
+import 'package:adszero/ports/inbound/SaveAppSettingsInputPort.dart';
 import 'package:adszero/ports/inbound/SaveBrandInputPort.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,6 +77,16 @@ class _FakeRefreshSocialPosts implements RefreshSocialPostsInputPort {
   Future<Social> refresh(Social social) async => social;
 }
 
+class _FakeLoadAppSettings implements LoadAppSettingsInputPort {
+  @override
+  Future<AppSettings> load() async => const AppSettings();
+}
+
+class _FakeSaveAppSettings implements SaveAppSettingsInputPort {
+  @override
+  Future<void> save(AppSettings settings) async {}
+}
+
 Home _buildHome({
   required _FakeDestroyAllData destroyer,
   required List<StoredBrand> entries,
@@ -88,6 +101,8 @@ Home _buildHome({
     listAccountPages: _FakeListAccountPages(),
     metaOAuth: _FakeMetaOAuth(),
     refreshSocialPosts: _FakeRefreshSocialPosts(),
+    loadSettings: _FakeLoadAppSettings(),
+    saveSettings: _FakeSaveAppSettings(),
     initialBrands: initialBrands,
     onIndexChanged: onIndexChanged,
   );

@@ -7,6 +7,7 @@ class Social {
     this.name,
     Map<String, dynamic> credentials, [
     List<Post> posts = const <Post>[],
+    this.autoSync = false,
   ]) : credentials = Map<String, dynamic>.unmodifiable(credentials),
        posts = List<Post>.unmodifiable(posts) {
     final SocialPlatform? resolved = platform;
@@ -23,6 +24,19 @@ class Social {
 
   /// Post del social.
   final List<Post> posts;
+
+  /// Indica se il canale è configurato per la sincronizzazione automatica.
+  final bool autoSync;
+
+  /// Restituisce una copia del social con il flag di auto-sync indicato.
+  Social withAutoSync(bool autoSync) {
+    return Social(name, credentials, posts, autoSync);
+  }
+
+  /// Restituisce una copia del social con i [posts] indicati.
+  Social withPosts(List<Post> posts) {
+    return Social(name, credentials, posts, autoSync);
+  }
 
   /// Piattaforma riconosciuta, oppure `null` se il nome non è supportato.
   SocialPlatform? get platform => SocialPlatform.fromName(name);

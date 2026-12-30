@@ -3,13 +3,17 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/Fondazione/AppSettings/AppSettings.dart';
 import '../../core/Fondazione/BrandProfile/Brand.dart';
 import '../../core/Fondazione/BrandProfile/Logo.dart';
 import '../../core/Fondazione/SocialAccount/Social.dart';
 import '../../ports/inbound/ListAccountPagesInputPort.dart';
+import '../../ports/inbound/LoadAppSettingsInputPort.dart';
 import '../../ports/inbound/MetaOAuthInputPort.dart';
 import '../../ports/inbound/RefreshSocialPostsInputPort.dart';
+import '../../ports/inbound/SaveAppSettingsInputPort.dart';
 import '../../ports/inbound/SaveBrandInputPort.dart';
+import '../../ports/inbound/TestOpenRouterKeyInputPort.dart';
 import 'LiquidGlass.dart';
 import 'SocialFormDialog.dart';
 import 'SocialListEditor.dart';
@@ -31,6 +35,9 @@ class Wizard extends StatefulWidget {
     this.onCompleted,
     this.initialBrand,
     this.editHash,
+    this.loadSettings,
+    this.saveSettings,
+    this.testOpenRouterKey,
   });
 
   final SaveBrandInputPort saveBrand;
@@ -45,6 +52,11 @@ class Wizard extends StatefulWidget {
   /// Hash del brand esistente da aggiornare; `null` per un nuovo brand.
   final String? editHash;
 
+  /// Porte per il flusso BPMN di onboarding (chiave OpenRouter, dati).
+  final LoadAppSettingsInputPort? loadSettings;
+  final SaveAppSettingsInputPort? saveSettings;
+  final TestOpenRouterKeyInputPort? testOpenRouterKey;
+
   @override
   State<Wizard> createState() => _WizardState();
 }
@@ -53,7 +65,7 @@ class _WizardState extends State<Wizard> {
   static const int _maxDescriptionLength = 280;
   static const int _maxLogoSizeInBytes = 5 * 1024 * 1024;
 
-  static const List<_StepInfo> _steps = <_StepInfo>[
+  static const List<_StepInfo> _legacySteps = <_StepInfo>[
     _StepInfo(
       title: 'Nome del brand',
       subtitle: 'Scegli il nome con cui vuoi presentare il tuo brand.',
@@ -76,10 +88,55 @@ class _WizardState extends State<Wizard> {
     ),
   ];
 
+  static const List<_StepInfo> _bpmnSteps = <_StepInfo>[
+    _StepInfo(
+      title: 'Azienda',
+      subtitle: 'Inserisci il nome della tua azienda o del tuo brand.',
+      icon: Icons.storefront_outlined,
+    ),
+    _StepInfo(
+      title: 'Brand',
+      subtitle: 'Descrivi il brand e scegli eventuali colori identificativi.',
+      icon: Icons.notes_outlined,
+    ),
+    _StepInfo(
+      title: 'Chiave OpenRouter',
+      subtitle: 'Una sola chiave per DeepSeek e GPT Image, verificata prima di salvarla.',
+      icon: Icons.key_outlined,
+    ),
+    _StepInfo(
+      title: 'Canali social',
+      subtitle: 'Autorizza Instagram, LinkedIn, Facebook e gli altri canali.',
+      icon: Icons.link_outlined,
+    ),
+    _StepInfo(
+      title: 'Dati',
+      subtitle: 'Scegli come raccogliere post, commenti e reazioni.',
+      icon: Icons.sync_rounded,
+    ),
+    _StepInfo(
+      title: 'Logo e colori',
+      subtitle: 'Aggiungi logo e colori del brand (facoltativi).',
+      icon: Icons.palette_outlined,
+    ),
+  ];
+
+  static const List<String> _colorPalette = <String>[
+    '#0EA5E9',
+    '#4F46E5',
+    '#BC0B3B',
+    '#10B981',
+    '#F59E0B',
+    '#EC4899',
+    '#0E1220',
+    '#6E7881',
+  ];
+
   final GlobalKey<FormState> _nameFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _descriptionFormKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _apiKeyController = TextEditingController();
   List<Social> _socials = <Social>[];
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -90,6 +147,22 @@ class _WizardState extends State<Wizard> {
   String? _saveError;
   bool _isPickingLogo = false;
   bool _isSaving = false;
+  bool _obscureApiKey = true;
+  bool _apiKeyVerified = false;
+  bool _testingApiKey = false;
+  String? _apiKeyError;
+  String _verifiedKey = '';
+  String? _apiKeyFromSettings;
+  AppSettings _settings = const AppSettings();
+  bool _autoSync = true;
+  final Set<String> _selectedColors = <String>{};
+
+  bool get _bpmnOnboarding =>
+      widget.loadSettings != null &&
+      widget.saveSettings != null &&
+      widget.testOpenRouterKey != null;
+
+  List<_StepInfo> get _steps => _bpmnOnboarding ? _bpmnSteps : _legacySteps;
 
   bool get _isLastStep => _currentStep == _steps.length - 1;
 
@@ -104,6 +177,46 @@ class _WizardState extends State<Wizard> {
       _logoBytes = logo?.src;
       _logoFileName = logo?.fileName;
       _socials = List<Social>.of(initialBrand.social);
+      _selectedColors.addAll(initialBrand.colors);
+      if (initialBrand.social.isNotEmpty) {
+        _autoSync = initialBrand.social.any((Social social) => social.autoSync);
+      }
+    }
+    if (_bpmnOnboarding) {
+      _loadBpmnSettings();
+    }
+  }
+
+  Future<void> _loadBpmnSettings() async {
+    final LoadAppSettingsInputPort? port = widget.loadSettings;
+    if (port == null) {
+      return;
+    }
+    try {
+      final AppSettings settings = await port.load();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _settings = settings;
+        _apiKeyFromSettings = settings.openRouterApiKey;
+        if (_apiKeyController.text.trim().isEmpty) {
+          _apiKeyController.text = settings.openRouterApiKey;
+        }
+        _apiKeyVerified =
+            settings.openRouterKeyVerified &&
+            settings.openRouterApiKey.trim().isNotEmpty;
+        if (_apiKeyVerified) {
+          _verifiedKey = settings.openRouterApiKey.trim();
+        }
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _apiKeyError = 'Impossibile leggere le impostazioni salvate.';
+      });
     }
   }
 
@@ -111,14 +224,44 @@ class _WizardState extends State<Wizard> {
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
+    _apiKeyController.dispose();
     super.dispose();
   }
 
-  void _next() {
-    if (_isSaving) {
+  Future<void> _next() async {
+    if (_isSaving || _testingApiKey) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
+
+    if (_bpmnOnboarding) {
+      switch (_currentStep) {
+        case 0:
+          if (!(_nameFormKey.currentState?.validate() ?? false)) {
+            return;
+          }
+          setState(() => _currentStep = 1);
+          return;
+        case 1:
+          if (!(_descriptionFormKey.currentState?.validate() ?? false)) {
+            return;
+          }
+          setState(() => _currentStep = 2);
+          return;
+        case 2:
+          await _verifyApiKeyAndContinue();
+          return;
+        case 3:
+          setState(() => _currentStep = 4);
+          return;
+        case 4:
+          setState(() => _currentStep = 5);
+          return;
+        default:
+          await _complete();
+          return;
+      }
+    }
 
     if (_currentStep == 0) {
       if (!(_nameFormKey.currentState?.validate() ?? false)) {
@@ -141,11 +284,63 @@ class _WizardState extends State<Wizard> {
       return;
     }
 
-    _complete();
+    await _complete();
+  }
+
+  Future<void> _verifyApiKeyAndContinue() async {
+    final TestOpenRouterKeyInputPort? tester = widget.testOpenRouterKey;
+    if (tester == null) {
+      setState(() => _currentStep = 3);
+      return;
+    }
+    final String key = _apiKeyController.text.trim();
+    if (key.isEmpty) {
+      setState(() {
+        _apiKeyError = 'Inserisci la tua chiave OpenRouter.';
+      });
+      return;
+    }
+    if (_apiKeyVerified && _verifiedKey == key) {
+      setState(() {
+        _apiKeyError = null;
+        _currentStep = 3;
+      });
+      return;
+    }
+    setState(() {
+      _testingApiKey = true;
+      _apiKeyError = null;
+    });
+    bool valid = false;
+    try {
+      valid = await tester.test(key);
+    } catch (_) {
+      valid = false;
+    }
+    if (!mounted) {
+      return;
+    }
+    if (valid) {
+      setState(() {
+        _apiKeyVerified = true;
+        _verifiedKey = key;
+        _testingApiKey = false;
+        _apiKeyError = null;
+        _currentStep = 3;
+      });
+    } else {
+      setState(() {
+        _apiKeyVerified = false;
+        _verifiedKey = '';
+        _testingApiKey = false;
+        _apiKeyError =
+            'Chiave non valida o servizio non raggiungibile. Controllala e riprova.';
+      });
+    }
   }
 
   void _back() {
-    if (_isSaving) {
+    if (_isSaving || _testingApiKey) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -156,6 +351,7 @@ class _WizardState extends State<Wizard> {
       _currentStep -= 1;
       _logoError = null;
       _saveError = null;
+      _apiKeyError = null;
     });
   }
 
@@ -229,7 +425,10 @@ class _WizardState extends State<Wizard> {
       return;
     }
     setState(() {
-      _socials = <Social>[..._socials, social];
+      _socials = <Social>[
+        ..._socials,
+        _bpmnOnboarding ? social.withAutoSync(_autoSync) : social,
+      ];
     });
   }
 
@@ -249,7 +448,9 @@ class _WizardState extends State<Wizard> {
     }
     setState(() {
       final List<Social> updated = List<Social>.of(_socials);
-      updated[index] = social;
+      updated[index] = _bpmnOnboarding
+          ? social.withAutoSync(_socials[index].autoSync)
+          : social;
       _socials = updated;
     });
   }
@@ -298,14 +499,53 @@ class _WizardState extends State<Wizard> {
     });
 
     try {
-      brand = Brand(
-        _nameController.text.trim(),
-        _descriptionController.text.trim(),
-        logoBytes == null
-            ? null
-            : Logo(logoBytes, fileName: _logoFileName),
-        List<Social>.of(_socials),
-      );
+      if (_bpmnOnboarding) {
+        final SaveAppSettingsInputPort? saveSettings = widget.saveSettings;
+        final String key = _apiKeyController.text.trim();
+        if (saveSettings != null && key.isNotEmpty) {
+          final AppSettings nextSettings = _settings.copyWith(
+            openRouterApiKey: key,
+            openRouterKeyVerified: _apiKeyVerified || _verifiedKey == key,
+          );
+          await saveSettings.save(nextSettings);
+          _settings = nextSettings;
+        }
+        final List<Social> socials = <Social>[
+          for (final Social social in _socials)
+            social.withAutoSync(_autoSync),
+        ];
+        final List<Social> resolved = <Social>[];
+        for (final Social social in socials) {
+          if (!social.autoSync) {
+            resolved.add(social);
+            continue;
+          }
+          try {
+            resolved.add(await widget.refreshSocialPosts.refresh(social));
+          } catch (_) {
+            // Se l'auto-sync non è disponibile si prosegue in modalità manuale.
+            resolved.add(social.withAutoSync(false));
+          }
+        }
+        brand = Brand(
+          _nameController.text.trim(),
+          _descriptionController.text.trim(),
+          logoBytes == null
+              ? null
+              : Logo(logoBytes, fileName: _logoFileName),
+          resolved,
+          List<String>.unmodifiable(_selectedColors.toList()),
+        );
+      } else {
+        brand = Brand(
+          _nameController.text.trim(),
+          _descriptionController.text.trim(),
+          logoBytes == null
+              ? null
+              : Logo(logoBytes, fileName: _logoFileName),
+          List<Social>.of(_socials),
+        );
+      }
       await widget.saveBrand.saveBrand(brand, hash: widget.editHash);
       if (!mounted) {
         return;
@@ -465,8 +705,8 @@ class _WizardState extends State<Wizard> {
               ),
             ],
           ),
-          child: const Icon(
-            Icons.storefront_rounded,
+          child: Icon(
+            info.icon,
             color: LiquidColors.secondary,
             size: 32,
           ),
@@ -474,7 +714,7 @@ class _WizardState extends State<Wizard> {
         const SizedBox(height: 16),
         Text(
           widget.editHash == null
-              ? 'Configura il tuo brand'
+              ? (_bpmnOnboarding ? 'Configura AdsSystem' : 'Configura il tuo brand')
               : 'Modifica brand',
           style: theme.textTheme.headlineLarge?.copyWith(
             fontSize: 28,
@@ -549,14 +789,35 @@ class _WizardState extends State<Wizard> {
   }
 
   Widget _buildStep(ThemeData theme, _StepInfo info) {
-    final Widget content = switch (_currentStep) {
-      0 => _buildNameStep(theme, info),
-      1 => _buildDescriptionStep(theme, info),
-      2 => _buildSocialStep(theme),
-      _ => _buildLogoStep(theme, info),
-    };
+    final Widget content;
+    if (_bpmnOnboarding) {
+      content = switch (_currentStep) {
+        0 => _buildNameStep(theme, info),
+        1 => _buildDescriptionStep(theme, info),
+        2 => _buildApiKeyStep(theme),
+        3 => _buildSocialStep(theme),
+        4 => _buildDataStep(theme),
+        _ => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _buildLogoStep(theme, info),
+            const SizedBox(height: 20),
+            _buildColorsSelector(theme),
+          ],
+        ),
+      };
+    } else {
+      content = switch (_currentStep) {
+        0 => _buildNameStep(theme, info),
+        1 => _buildDescriptionStep(theme, info),
+        2 => _buildSocialStep(theme),
+        _ => _buildLogoStep(theme, info),
+      };
+    }
     final String? hint = _currentStep == 0
-        ? 'Potrai aggiungere descrizione, social e logo nei passi successivi.'
+        ? (_bpmnOnboarding
+              ? 'Azienda, brand, chiave OpenRouter, canali e raccolta dati in un unico flusso.'
+              : 'Potrai aggiungere descrizione, social e logo nei passi successivi.')
         : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -571,6 +832,187 @@ class _WizardState extends State<Wizard> {
           const SizedBox(height: 16),
           _buildHintPill(theme, hint),
         ],
+      ],
+    );
+  }
+
+  Widget _buildColorsSelector(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _buildFieldLabel(theme, 'Colori del brand (facoltativi)'),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: <Widget>[
+            for (final String colorHex in _colorPalette)
+              _ColorSwatch(
+                hex: colorHex,
+                selected: _selectedColors.contains(colorHex),
+                onTap: () {
+                  setState(() {
+                    if (!_selectedColors.add(colorHex)) {
+                      _selectedColors.remove(colorHex);
+                    }
+                  });
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Scegli uno o più colori identificativi. Puoi cambiarli in seguito.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: LiquidColors.ink.withValues(alpha: 0.6),
+            fontSize: 13,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildApiKeyStep(ThemeData theme) {
+    final String key = _apiKeyController.text.trim();
+    final bool verified = _apiKeyVerified && _verifiedKey == key;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _buildFieldLabel(theme, 'Chiave OpenRouter'),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _apiKeyController,
+          obscureText: _obscureApiKey,
+          enableSuggestions: false,
+          autocorrect: false,
+          autofocus: _apiKeyFromSettings == null || _apiKeyFromSettings!.isEmpty,
+          onChanged: (String value) {
+            if (_apiKeyVerified && value.trim() != _verifiedKey) {
+              setState(() {
+                _apiKeyVerified = false;
+                _apiKeyError = null;
+              });
+            } else if (_apiKeyError != null) {
+              setState(() => _apiKeyError = null);
+            } else {
+              setState(() {});
+            }
+          },
+          decoration: InputDecoration(
+            hintText: 'Inserisci la tua chiave OpenRouter',
+            prefixIcon: const Icon(Icons.key_outlined, size: 20),
+            suffixIcon: IconButton(
+              tooltip: _obscureApiKey ? 'Mostra chiave' : 'Nascondi chiave',
+              onPressed: () {
+                setState(() => _obscureApiKey = !_obscureApiKey);
+              },
+              icon: Icon(
+                _obscureApiKey
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: <Widget>[
+            Icon(
+              verified
+                  ? Icons.verified_rounded
+                  : Icons.lock_outline_rounded,
+              size: 16,
+              color: verified ? LiquidColors.mint : LiquidColors.inkMuted,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                verified
+                    ? 'Chiave verificata · salvata in locale con AES-256'
+                    : 'La chiave viene salvata solo dopo una verifica riuscita.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: verified
+                      ? LiquidColors.mint
+                      : LiquidColors.ink.withValues(alpha: 0.62),
+                  fontSize: 12.5,
+                  fontWeight: verified ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_apiKeyError != null) ...<Widget>[
+          const SizedBox(height: 12),
+          GlassPill(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.error_outline,
+                  size: 18,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _apiKeyError!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        Text(
+          'La stessa chiave serve per DeepSeek e GPT Image tramite OpenRouter. '
+          'Non viene mai scritta nei log, nei prompt o nel codice delle scene.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: LiquidColors.ink.withValues(alpha: 0.6),
+            fontSize: 13,
+            height: 1.38,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDataStep(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _buildFieldLabel(theme, 'Come raccogliere i dati?'),
+        const SizedBox(height: 12),
+        _ModeOptionCard(
+          title: 'Auto-sync (consigliato)',
+          subtitle:
+              'Importa automaticamente i post disponibili via API e aggiorna i dati nei passaggi successivi.',
+          icon: Icons.sync_rounded,
+          selected: _autoSync,
+          onTap: () => setState(() => _autoSync = true),
+        ),
+        const SizedBox(height: 10),
+        _ModeOptionCard(
+          title: 'Solo manuale',
+          subtitle:
+              'Inserisci a mano post pubblicati, commenti e reazioni. Puoi sempre aggiungerli anche in seguito.',
+          icon: Icons.edit_note_rounded,
+          selected: !_autoSync,
+          onTap: () => setState(() => _autoSync = false),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          _socials.isEmpty
+              ? 'Nessun canale collegato: potrai aggiungere i dati manualmente in seguito.'
+              : 'La scelta verrà applicata ai ${_socials.length} canali collegati.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: LiquidColors.ink.withValues(alpha: 0.62),
+            fontSize: 13,
+          ),
+        ),
       ],
     );
   }
@@ -865,16 +1307,24 @@ class _WizardState extends State<Wizard> {
             Expanded(
               flex: 27,
               child: GradientPillButton(
-                onPressed: _isSaving ? null : _next,
-                icon: _isSaving
+                onPressed: _isSaving || _testingApiKey ? null : _next,
+                icon: _isSaving || _testingApiKey
                     ? null
                     : (_isLastStep
                           ? Icons.check_rounded
-                          : Icons.arrow_forward_rounded),
+                          : (_bpmnOnboarding && _currentStep == 2
+                                ? Icons.verified_user_outlined
+                                : Icons.arrow_forward_rounded)),
                 iconAfter: true,
                 label: _isSaving
                     ? 'Salvataggio...'
-                    : (_isLastStep ? 'Completa' : 'Avanti'),
+                    : _testingApiKey
+                    ? 'Verifica chiave...'
+                    : (_isLastStep
+                          ? 'Completa'
+                          : (_bpmnOnboarding && _currentStep == 2
+                                ? 'Verifica e continua'
+                                : 'Avanti')),
                 height: 52,
                 fontSize: 15,
               ),
@@ -896,6 +1346,141 @@ class _StepInfo {
   final String title;
   final String subtitle;
   final IconData icon;
+}
+
+class _ColorSwatch extends StatelessWidget {
+  const _ColorSwatch({
+    required this.hex,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String hex;
+  final bool selected;
+  final VoidCallback onTap;
+
+  Color get _color {
+    final String value = hex.replaceAll('#', '');
+    return Color(int.parse('FF$value', radix: 16));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: 'Colore $hex',
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _color,
+            border: Border.all(
+              color: selected
+                  ? LiquidColors.ink
+                  : Colors.white.withValues(alpha: 0.85),
+              width: selected ? 3 : 2,
+            ),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x1F0E1220),
+                blurRadius: 10,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: selected
+              ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeOptionCard extends StatelessWidget {
+  const _ModeOptionCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return GlassCard(
+      radius: 24,
+      fillAlpha: selected ? 0.7 : 0.46,
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: selected ? LiquidColors.accentGradient : null,
+              color: selected
+                  ? null
+                  : Colors.white.withValues(alpha: 0.55),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: selected ? Colors.white : LiquidColors.ink,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: LiquidColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: LiquidColors.ink.withValues(alpha: 0.62),
+                    fontSize: 12.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            selected
+                ? Icons.radio_button_checked_rounded
+                : Icons.radio_button_off_rounded,
+            color: selected ? LiquidColors.secondary : LiquidColors.inkMuted,
+            size: 22,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _LogoDropArea extends StatelessWidget {

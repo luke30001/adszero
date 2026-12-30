@@ -2,13 +2,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/Fondazione/BrandProfile/Brand.dart';
 import '../../core/Fondazione/BrandProfile/StoredBrand.dart';
+import '../../core/ProduzioneInvio/Creation/CreativeChatAgent.dart';
+import '../../core/ProduzioneInvio/Creation/CreativeContentGenerator.dart';
+import '../../core/ProduzioneInvio/Creation/PromptIdeasGenerator.dart';
+import '../../ports/inbound/AcceptReputationRisksInputPort.dart';
+import '../../ports/inbound/AnalyzeReputationRisksInputPort.dart';
+import '../../ports/inbound/CreationDraftsInputPort.dart';
 import '../../ports/inbound/DeleteBrandInputPort.dart';
 import '../../ports/inbound/DestroyAllDataInputPort.dart';
+import '../../ports/inbound/FixReputationRisksInputPort.dart';
+import '../../ports/inbound/GenerateCreativeImageInputPort.dart';
 import '../../ports/inbound/ListAccountPagesInputPort.dart';
 import '../../ports/inbound/ListBrandsInputPort.dart';
+import '../../ports/inbound/LoadAppSettingsInputPort.dart';
 import '../../ports/inbound/MetaOAuthInputPort.dart';
+import '../../ports/inbound/PublishSocialPostInputPort.dart';
 import '../../ports/inbound/RefreshSocialPostsInputPort.dart';
+import '../../ports/inbound/SaveAppSettingsInputPort.dart';
 import '../../ports/inbound/SaveBrandInputPort.dart';
+import '../../ports/inbound/TestOpenRouterKeyInputPort.dart';
 import 'HomePage.dart';
 import 'LiquidGlass.dart';
 import 'WizardPage.dart';
@@ -25,6 +37,18 @@ class AdsZeroApp extends StatelessWidget {
     required this.listAccountPages,
     required this.metaOAuth,
     required this.refreshSocialPosts,
+    required this.loadSettings,
+    required this.saveSettings,
+    this.testOpenRouterKey,
+    this.analyzeReputationRisks,
+    this.acceptReputationRisks,
+    this.fixReputationRisks,
+    this.publishPost,
+    this.creativeChatAgent,
+    this.creativeContentGenerator,
+    this.promptIdeasGenerator,
+    this.generateCreativeImage,
+    this.creationDrafts,
   });
 
   final GlobalKey<NavigatorState> navigatorKey;
@@ -35,6 +59,18 @@ class AdsZeroApp extends StatelessWidget {
   final ListAccountPagesInputPort listAccountPages;
   final MetaOAuthInputPort metaOAuth;
   final RefreshSocialPostsInputPort refreshSocialPosts;
+  final LoadAppSettingsInputPort loadSettings;
+  final SaveAppSettingsInputPort saveSettings;
+  final TestOpenRouterKeyInputPort? testOpenRouterKey;
+  final AnalyzeReputationRisksInputPort? analyzeReputationRisks;
+  final AcceptReputationRisksInputPort? acceptReputationRisks;
+  final FixReputationRisksInputPort? fixReputationRisks;
+  final PublishSocialPostInputPort? publishPost;
+  final CreativeChatAgent? creativeChatAgent;
+  final CreativeContentGenerator? creativeContentGenerator;
+  final PromptIdeasGenerator? promptIdeasGenerator;
+  final GenerateCreativeImageInputPort? generateCreativeImage;
+  final CreationDraftsInputPort? creationDrafts;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +87,18 @@ class AdsZeroApp extends StatelessWidget {
         listAccountPages: listAccountPages,
         metaOAuth: metaOAuth,
         refreshSocialPosts: refreshSocialPosts,
+        loadSettings: loadSettings,
+        saveSettings: saveSettings,
+        testOpenRouterKey: testOpenRouterKey,
+        analyzeReputationRisks: analyzeReputationRisks,
+        acceptReputationRisks: acceptReputationRisks,
+        fixReputationRisks: fixReputationRisks,
+        publishPost: publishPost,
+        creativeChatAgent: creativeChatAgent,
+        creativeContentGenerator: creativeContentGenerator,
+        promptIdeasGenerator: promptIdeasGenerator,
+        generateCreativeImage: generateCreativeImage,
+        creationDrafts: creationDrafts,
       ),
     );
   }
@@ -65,6 +113,18 @@ class _BrandHost extends StatefulWidget {
     required this.listAccountPages,
     required this.metaOAuth,
     required this.refreshSocialPosts,
+    required this.loadSettings,
+    required this.saveSettings,
+    this.testOpenRouterKey,
+    this.analyzeReputationRisks,
+    this.acceptReputationRisks,
+    this.fixReputationRisks,
+    this.publishPost,
+    this.creativeChatAgent,
+    this.creativeContentGenerator,
+    this.promptIdeasGenerator,
+    this.generateCreativeImage,
+    this.creationDrafts,
   });
 
   final ListBrandsInputPort listBrands;
@@ -74,6 +134,18 @@ class _BrandHost extends StatefulWidget {
   final ListAccountPagesInputPort listAccountPages;
   final MetaOAuthInputPort metaOAuth;
   final RefreshSocialPostsInputPort refreshSocialPosts;
+  final LoadAppSettingsInputPort loadSettings;
+  final SaveAppSettingsInputPort saveSettings;
+  final TestOpenRouterKeyInputPort? testOpenRouterKey;
+  final AnalyzeReputationRisksInputPort? analyzeReputationRisks;
+  final AcceptReputationRisksInputPort? acceptReputationRisks;
+  final FixReputationRisksInputPort? fixReputationRisks;
+  final PublishSocialPostInputPort? publishPost;
+  final CreativeChatAgent? creativeChatAgent;
+  final CreativeContentGenerator? creativeContentGenerator;
+  final PromptIdeasGenerator? promptIdeasGenerator;
+  final GenerateCreativeImageInputPort? generateCreativeImage;
+  final CreationDraftsInputPort? creationDrafts;
 
   @override
   State<_BrandHost> createState() => _BrandHostState();
@@ -129,9 +201,7 @@ class _BrandHostState extends State<_BrandHost> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: LiquidBackdrop(
-          child: Center(child: CircularProgressIndicator()),
-        ),
+        body: LiquidBackdrop(child: Center(child: CircularProgressIndicator())),
       );
     }
     if (_error != null) {
@@ -177,6 +247,9 @@ class _BrandHostState extends State<_BrandHost> {
         metaOAuth: widget.metaOAuth,
         refreshSocialPosts: widget.refreshSocialPosts,
         onCompleted: _onBrandCreated,
+        loadSettings: widget.loadSettings,
+        saveSettings: widget.saveSettings,
+        testOpenRouterKey: widget.testOpenRouterKey,
       );
     }
     return Home(
@@ -187,8 +260,20 @@ class _BrandHostState extends State<_BrandHost> {
       listAccountPages: widget.listAccountPages,
       metaOAuth: widget.metaOAuth,
       refreshSocialPosts: widget.refreshSocialPosts,
+      loadSettings: widget.loadSettings,
+      saveSettings: widget.saveSettings,
       initialBrands: _brands,
       onIndexChanged: _refresh,
+      testOpenRouterKey: widget.testOpenRouterKey,
+      analyzeReputationRisks: widget.analyzeReputationRisks,
+      acceptReputationRisks: widget.acceptReputationRisks,
+      fixReputationRisks: widget.fixReputationRisks,
+      publishPost: widget.publishPost,
+      creativeChatAgent: widget.creativeChatAgent,
+      creativeContentGenerator: widget.creativeContentGenerator,
+      promptIdeasGenerator: widget.promptIdeasGenerator,
+      generateCreativeImage: widget.generateCreativeImage,
+      creationDrafts: widget.creationDrafts,
     );
   }
 }

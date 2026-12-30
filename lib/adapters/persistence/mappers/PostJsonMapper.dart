@@ -5,6 +5,7 @@ import '../../../core/Fondazione/SocialAccount/Social.dart';
 import '../../../core/Fondazione/SocialCollection/Post.dart';
 import '../../../core/shared_domain/ImageData.dart';
 import 'CyberRiskJsonMapper.dart';
+import 'ReputationRiskJsonMapper.dart';
 import 'SocialJsonMapper.dart';
 
 /// Mappa i post tra dominio e JSON, incluso il formato legacy base64.
@@ -23,6 +24,11 @@ class PostJsonMapper {
         source['riskAccepted'] ?? source['RiskAccepted'];
     final Object? cyberRiskRaw =
         source['cyberRiskAnalysis'] ?? source['CyberRiskAnalysis'];
+    final Object? reputationRisksRaw =
+        source['reputationRisks'] ?? source['ReputationRisks'];
+    final Object? isDraftRaw = source['isDraft'] ?? source['IsDraft'];
+    final Object? reactionCountRaw =
+        source['reactionCount'] ?? source['ReactionCount'];
     if (caption is! String ||
         (imageHashRaw != null && imageHashRaw is! String) ||
         (imageBase64Raw != null && imageBase64Raw is! String) ||
@@ -30,7 +36,10 @@ class PostJsonMapper {
         (imageUrlRaw != null && imageUrlRaw is! String) ||
         (hideRaw != null && hideRaw is! bool) ||
         (riskAcceptedRaw != null && riskAcceptedRaw is! bool) ||
-        (cyberRiskRaw != null && cyberRiskRaw is! Map)) {
+        (cyberRiskRaw != null && cyberRiskRaw is! Map) ||
+        (reputationRisksRaw != null && reputationRisksRaw is! List) ||
+        (isDraftRaw != null && isDraftRaw is! bool) ||
+        (reactionCountRaw != null && reactionCountRaw is! int)) {
       throw const FormatException('Post JSON non valido.');
     }
 
@@ -74,6 +83,11 @@ class PostJsonMapper {
       imageUrl: imageUrlRaw as String?,
       hide: hideRaw as bool? ?? false,
       cyberRiskAnalysis: analysis,
+      reputationRisks: ReputationRiskJsonMapper.listFromJson(
+        reputationRisksRaw,
+      ),
+      isDraft: isDraftRaw as bool? ?? false,
+      reactionCount: reactionCountRaw as int?,
     );
   }
 
@@ -92,9 +106,14 @@ class PostJsonMapper {
       'imageHash': post.image.hash,
       'imageUrl': post.imageUrl,
       'hide': post.hide,
+      'isDraft': post.isDraft,
+      'reactionCount': post.reactionCount,
       'cyberRiskAnalysis': post.cyberRiskAnalysis == null
           ? null
           : CyberRiskJsonMapper.toJson(post.cyberRiskAnalysis!),
+      'reputationRisks': ReputationRiskJsonMapper.listToJson(
+        post.reputationRisks,
+      ),
     };
   }
 

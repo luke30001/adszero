@@ -7,15 +7,28 @@ import '../../core/Fondazione/BrandProfile/Logo.dart';
 import '../../core/Fondazione/BrandProfile/StoredBrand.dart';
 import '../../core/Fondazione/SocialAccount/Social.dart';
 import '../../core/Fondazione/SocialCollection/Post.dart';
+import '../../core/ProduzioneInvio/Creation/CreativeChatAgent.dart';
+import '../../core/ProduzioneInvio/Creation/CreativeContentGenerator.dart';
+import '../../core/ProduzioneInvio/Creation/PromptIdeasGenerator.dart';
+import '../../ports/inbound/AcceptReputationRisksInputPort.dart';
+import '../../ports/inbound/AnalyzeReputationRisksInputPort.dart';
+import '../../ports/inbound/CreationDraftsInputPort.dart';
 import '../../ports/inbound/DeleteBrandInputPort.dart';
 import '../../ports/inbound/DestroyAllDataInputPort.dart';
+import '../../ports/inbound/FixReputationRisksInputPort.dart';
+import '../../ports/inbound/GenerateCreativeImageInputPort.dart';
 import '../../ports/inbound/ListAccountPagesInputPort.dart';
 import '../../ports/inbound/ListBrandsInputPort.dart';
+import '../../ports/inbound/LoadAppSettingsInputPort.dart';
 import '../../ports/inbound/MetaOAuthInputPort.dart';
+import '../../ports/inbound/PublishSocialPostInputPort.dart';
 import '../../ports/inbound/RefreshSocialPostsInputPort.dart';
+import '../../ports/inbound/SaveAppSettingsInputPort.dart';
 import '../../ports/inbound/SaveBrandInputPort.dart';
+import '../../ports/inbound/TestOpenRouterKeyInputPort.dart';
 import 'BrandDetailsPage.dart';
 import 'LiquidGlass.dart';
+import 'SettingsPage.dart';
 import 'WizardPage.dart';
 
 /// Home con la lista dei brand salvati e le operazioni CRUD.
@@ -32,8 +45,20 @@ class Home extends StatefulWidget {
     required this.listAccountPages,
     required this.metaOAuth,
     required this.refreshSocialPosts,
+    required this.loadSettings,
+    required this.saveSettings,
     this.onIndexChanged,
     this.initialBrands,
+    this.testOpenRouterKey,
+    this.analyzeReputationRisks,
+    this.acceptReputationRisks,
+    this.fixReputationRisks,
+    this.publishPost,
+    this.creativeChatAgent,
+    this.creativeContentGenerator,
+    this.promptIdeasGenerator,
+    this.generateCreativeImage,
+    this.creationDrafts,
   });
 
   final ListBrandsInputPort listBrands;
@@ -43,6 +68,18 @@ class Home extends StatefulWidget {
   final ListAccountPagesInputPort listAccountPages;
   final MetaOAuthInputPort metaOAuth;
   final RefreshSocialPostsInputPort refreshSocialPosts;
+  final LoadAppSettingsInputPort loadSettings;
+  final SaveAppSettingsInputPort saveSettings;
+  final TestOpenRouterKeyInputPort? testOpenRouterKey;
+  final AnalyzeReputationRisksInputPort? analyzeReputationRisks;
+  final AcceptReputationRisksInputPort? acceptReputationRisks;
+  final FixReputationRisksInputPort? fixReputationRisks;
+  final PublishSocialPostInputPort? publishPost;
+  final CreativeChatAgent? creativeChatAgent;
+  final CreativeContentGenerator? creativeContentGenerator;
+  final PromptIdeasGenerator? promptIdeasGenerator;
+  final GenerateCreativeImageInputPort? generateCreativeImage;
+  final CreationDraftsInputPort? creationDrafts;
 
   /// Invocata dopo una modifica all'indice dei brand.
   final VoidCallback? onIndexChanged;
@@ -107,13 +144,15 @@ class _HomeState extends State<Home> {
   Future<void> _createBrand() async {
     final Brand? created = await Navigator.of(context).push<Brand>(
       MaterialPageRoute<Brand>(
-        builder: (BuildContext context) =>
-            Wizard(
-              saveBrand: widget.saveBrand,
-              listAccountPages: widget.listAccountPages,
-              metaOAuth: widget.metaOAuth,
-              refreshSocialPosts: widget.refreshSocialPosts,
-            ),
+        builder: (BuildContext context) => Wizard(
+          saveBrand: widget.saveBrand,
+          listAccountPages: widget.listAccountPages,
+          metaOAuth: widget.metaOAuth,
+          refreshSocialPosts: widget.refreshSocialPosts,
+          loadSettings: widget.loadSettings,
+          saveSettings: widget.saveSettings,
+          testOpenRouterKey: widget.testOpenRouterKey,
+        ),
       ),
     );
     if (created == null || !mounted) {
@@ -141,6 +180,9 @@ class _HomeState extends State<Home> {
           refreshSocialPosts: widget.refreshSocialPosts,
           initialBrand: entry.brand,
           editHash: entry.hash,
+          loadSettings: widget.loadSettings,
+          saveSettings: widget.saveSettings,
+          testOpenRouterKey: widget.testOpenRouterKey,
         ),
       ),
     );
@@ -350,6 +392,26 @@ class _HomeState extends State<Home> {
     );
   }
 
+  Future<void> _openSettings() async {
+    if (_busy) {
+      return;
+    }
+    final bool? saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (BuildContext context) => SettingsPage(
+          loadSettings: widget.loadSettings,
+          saveSettings: widget.saveSettings,
+        ),
+      ),
+    );
+    if (saved != true || !mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Impostazioni salvate.')));
+  }
+
   Future<void> _openBrandDetails(StoredBrand entry) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -363,6 +425,18 @@ class _HomeState extends State<Home> {
             widget.onIndexChanged?.call();
             _loadBrands();
           },
+          analyzeReputationRisks: widget.analyzeReputationRisks,
+          acceptReputationRisks: widget.acceptReputationRisks,
+          fixReputationRisks: widget.fixReputationRisks,
+          publishPost: widget.publishPost,
+          creativeChatAgent: widget.creativeChatAgent,
+          creativeContentGenerator: widget.creativeContentGenerator,
+          promptIdeasGenerator: widget.promptIdeasGenerator,
+          generateCreativeImage: widget.generateCreativeImage,
+          creationDrafts: widget.creationDrafts,
+          loadSettings: widget.loadSettings,
+          saveSettings: widget.saveSettings,
+          testOpenRouterKey: widget.testOpenRouterKey,
         ),
       ),
     );
@@ -506,6 +580,13 @@ class _HomeState extends State<Home> {
         letterSpacing: -0.35,
       ),
       actions: <Widget>[
+        GlassIconButton(
+          tooltip: 'Impostazioni',
+          size: 40,
+          onPressed: _loading || _busy ? null : _openSettings,
+          icon: const Icon(Icons.settings_outlined, size: 20),
+        ),
+        const SizedBox(width: 8),
         DropletButton(
           label: '＋ Nuovo brand',
           onPressed: _loading || _busy ? null : _createBrand,

@@ -1,0 +1,1134 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_AdsSystem" targetNamespace="https://adsystem.example/bpmn">
+  <bpmn:process id="Process_AdsSystem" name="Onboarding e raccolta social" isExecutable="false">
+    <bpmn:laneSet id="Process_AdsSystem_lanes">
+      <bpmn:lane id="Lane_Utente" name="Utente">
+        <bpmn:flowNodeRef>Avvio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Azienda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Brand</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Canali</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Collega</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Richiesta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Manuale</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_AdsSystem" name="AdsSystem">
+        <bpmn:flowNodeRef>SalvaBrand</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Verifica</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AutoSync</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Sincronizza</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Riunisci</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Archivia</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Fine</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Avvio" name="Primo avvio">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Azienda" name="Inserire nome e descrizione azienda">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Brand" name="Aggiungere logo e colori (facoltativi)">
+      <bpmn:documentation>Nome e descrizione sono obbligatori. Logo e colori sono indipendenti e facoltativi.</bpmn:documentation>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="SalvaBrand" name="Salvare il profilo aziendale">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Canali" name="Collegare canali?" gatewayDirection="Diverging">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Collega" name="Autorizzare Instagram, LinkedIn, Facebook e/o YouTube">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Verifica" name="Verificare accesso API e dati disponibili">
+      <bpmn:documentation>Valutare le autorizzazioni e la disponibilità per canale e per tipo di dato.</bpmn:documentation>
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="AutoSync" name="Auto-sync scelto e disponibile?" gatewayDirection="Diverging">
+      <bpmn:documentation>Valutare la scelta e la disponibilità per ciascun canale e tipo di dato. La modalità manuale resta disponibile su richiesta anche per gli account con auto-sync attivo.</bpmn:documentation>
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:startEvent id="Richiesta" name="Aggiunta su richiesta">
+      <bpmn:documentation>Dopo la configurazione iniziale, l’utente può avviare in qualsiasi momento un inserimento manuale, anche per un account collegato con auto-sync attivo.</bpmn:documentation>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Manuale" name="Inserire post pubblicati, commenti e reazioni">
+      <bpmn:documentation>Associare l’inserimento all’account o al canale pertinente. Si possono aggiungere post già pubblicati o integrare commenti e reazioni relativi a un post esistente.</bpmn:documentation>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Sincronizza" name="Sincronizzare i dati via API">
+      <bpmn:documentation>Importare automaticamente i dati disponibili. L’auto-sync comprende la prima importazione e i successivi aggiornamenti.</bpmn:documentation>
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Riunisci" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Archivia" name="Salvare post, commenti e reazioni">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Fine" name="Dati raccolti">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Avvio" targetRef="Azienda" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Azienda" targetRef="Brand" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Brand" targetRef="SalvaBrand" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="SalvaBrand" targetRef="Canali" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Canali" targetRef="Collega" name="Sì" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Canali" targetRef="Manuale" name="Salta" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Collega" targetRef="Verifica" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Verifica" targetRef="AutoSync" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="AutoSync" targetRef="Sincronizza" name="Sì" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="AutoSync" targetRef="Manuale" name="No" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Richiesta" targetRef="Manuale" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="Manuale" targetRef="Riunisci" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="Sincronizza" targetRef="Riunisci" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="Riunisci" targetRef="Archivia" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="Archivia" targetRef="Fine" />
+  </bpmn:process>
+  <bpmn:process id="Process_Rischi" name="Analisi del rischio reputazionale per post" isExecutable="false">
+    <bpmn:laneSet id="Process_Rischi_lanes">
+      <bpmn:lane id="Lane_RischiUtente" name="Utente">
+        <bpmn:flowNodeRef>AvvioAnalisi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ChiediAnalisi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ConsultaEsito</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FineAnalisi</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_RischiAdsSystem" name="AdsSystem">
+        <bpmn:flowNodeRef>AnalizzaPost</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ValutaRischi</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="AvvioAnalisi" name="Post selezionato">
+      <bpmn:documentation>Il post deve essere già presente in AdsSystem. L’utente può richiedere l’analisi per un post inserito manualmente o sincronizzato.</bpmn:documentation>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="ChiediAnalisi" name="Richiedere l’analisi reputazionale del post">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="AnalizzaPost" name="Analizzare post, contesto del social e interazioni disponibili">
+      <bpmn:documentation>Usare il contenuto del post, le informazioni del brand, il social di pubblicazione e le interazioni disponibili.</bpmn:documentation>
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:outgoing>Flow_18</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="ValutaRischi" name="Stimare con un LLM rischi, gravità e motivazioni">
+      <bpmn:documentation>L’LLM calcola la valutazione sulla base dei dati disponibili. Per ogni rischio individuato, spiegare il potenziale impatto sulla reputazione del brand, quali segnali lo indicano e quali dati mancano. Esempi di segnali sono critiche ricorrenti e possibili fraintendimenti.</bpmn:documentation>
+      <bpmn:incoming>Flow_18</bpmn:incoming>
+      <bpmn:outgoing>Flow_19</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="ConsultaEsito" name="Consultare rischi, gravità e motivazioni">
+      <bpmn:incoming>Flow_19</bpmn:incoming>
+      <bpmn:outgoing>Flow_20</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="FineAnalisi" name="Analisi consultata">
+      <bpmn:incoming>Flow_20</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="AvvioAnalisi" targetRef="ChiediAnalisi" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="ChiediAnalisi" targetRef="AnalizzaPost" />
+    <bpmn:sequenceFlow id="Flow_18" sourceRef="AnalizzaPost" targetRef="ValutaRischi" />
+    <bpmn:sequenceFlow id="Flow_19" sourceRef="ValutaRischi" targetRef="ConsultaEsito" />
+    <bpmn:sequenceFlow id="Flow_20" sourceRef="ConsultaEsito" targetRef="FineAnalisi" />
+  </bpmn:process>
+  <bpmn:process id="Process_Correzioni" name="Correzione su richiesta per singolo problema" isExecutable="false">
+    <bpmn:laneSet id="Process_Correzioni_lanes">
+      <bpmn:lane id="Lane_FixUtente" name="Utente">
+        <bpmn:flowNodeRef>AvvioFix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ChiediFix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>TipoFix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FixVideo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>VediFix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FineFix</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_FixAdsSystem" name="AdsSystem">
+        <bpmn:flowNodeRef>FixIA</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>UnisciFix</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="AvvioFix" name="Rischio individuato">
+      <bpmn:documentation>L’utente avvia il percorso dal singolo problema mostrato nella valutazione LLM di un post.</bpmn:documentation>
+      <bpmn:outgoing>Flow_21</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="ChiediFix" name="Selezionare un problema e chiedere una correzione">
+      <bpmn:incoming>Flow_21</bpmn:incoming>
+      <bpmn:outgoing>Flow_22</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="TipoFix" name="Cosa va corretto?" gatewayDirection="Diverging">
+      <bpmn:documentation>Il ramo dipende dall’elemento da correggere, anche quando il post contiene più formati. Le correzioni possono essere richieste per ogni problema individuato.</bpmn:documentation>
+      <bpmn:incoming>Flow_22</bpmn:incoming>
+      <bpmn:outgoing>Flow_23</bpmn:outgoing>
+      <bpmn:outgoing>Flow_24</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="FixVideo" name="Modificare il video a mano e ricaricarlo">
+      <bpmn:documentation>Quando il problema riguarda il video, l’utente modifica il file manualmente e lo ricarica. Il passaggio è separato dalla generazione di un nuovo video via Remotion.</bpmn:documentation>
+      <bpmn:incoming>Flow_23</bpmn:incoming>
+      <bpmn:outgoing>Flow_25</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="FixIA" name="Revisionare testo e/o immagine">
+      <bpmn:documentation>Usare il problema selezionato e il contesto del brand per rivedere il testo con un LLM, l’immagine con GPT Image o entrambi, in base alla richiesta.</bpmn:documentation>
+      <bpmn:incoming>Flow_24</bpmn:incoming>
+      <bpmn:outgoing>Flow_26</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="UnisciFix" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_25</bpmn:incoming>
+      <bpmn:incoming>Flow_26</bpmn:incoming>
+      <bpmn:outgoing>Flow_27</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="VediFix" name="Verificare la bozza corretta">
+      <bpmn:documentation>Presentare la revisione come bozza. Una correzione richiesta non aggiorna automaticamente un post già pubblicato.</bpmn:documentation>
+      <bpmn:incoming>Flow_27</bpmn:incoming>
+      <bpmn:outgoing>Flow_28</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="FineFix" name="Bozza corretta">
+      <bpmn:incoming>Flow_28</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_21" sourceRef="AvvioFix" targetRef="ChiediFix" />
+    <bpmn:sequenceFlow id="Flow_22" sourceRef="ChiediFix" targetRef="TipoFix" />
+    <bpmn:sequenceFlow id="Flow_23" sourceRef="TipoFix" targetRef="FixVideo" name="Video" />
+    <bpmn:sequenceFlow id="Flow_24" sourceRef="TipoFix" targetRef="FixIA" name="Testo / immagine" />
+    <bpmn:sequenceFlow id="Flow_25" sourceRef="FixVideo" targetRef="UnisciFix" />
+    <bpmn:sequenceFlow id="Flow_26" sourceRef="FixIA" targetRef="UnisciFix" />
+    <bpmn:sequenceFlow id="Flow_27" sourceRef="UnisciFix" targetRef="VediFix" />
+    <bpmn:sequenceFlow id="Flow_28" sourceRef="VediFix" targetRef="FineFix" />
+  </bpmn:process>
+  <bpmn:process id="Process_Creazione" name="Creazione via chatbot e pubblicazione" isExecutable="false">
+    <bpmn:laneSet id="Process_Creazione_lanes">
+      <bpmn:lane id="Lane_CreaUtente" name="Utente">
+        <bpmn:flowNodeRef>AvvioCrea</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Brief</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Rispondi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Revisione</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>PubblicaScelta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Bozza</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AvvioBozza</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>PubblicaBozza</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_CreaAdsSystem" name="AdsSystem">
+        <bpmn:flowNodeRef>ValutaBrief</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Chiarimenti</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Orchestra</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Formato</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CreaVideo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CreaImmagine</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>UnisciCrea</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Testi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Pubblica</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EsitoPubblica</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="AvvioCrea" name="Chatbot aperto">
+      <bpmn:outgoing>Flow_29</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Brief" name="Inviare il prompt e allegare eventuali contenuti multimediali">
+      <bpmn:documentation>L’utente può scrivere il prompt o partire da un suggerimento ottenuto con «Mi sento fortunato». Gli allegati sono facoltativi. Dopo una richiesta di chiarimento, il chatbot integra le risposte nella conversazione e rivaluta il brief.</bpmn:documentation>
+      <bpmn:incoming>Flow_29</bpmn:incoming>
+      <bpmn:incoming>Flow_33</bpmn:incoming>
+      <bpmn:outgoing>Flow_30</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="ValutaBrief" name="Interpretare il brief con l’agente LLM">
+      <bpmn:documentation>L’agente LLM interpreta il prompt, gli allegati e le eventuali risposte già ricevute prima di generare.</bpmn:documentation>
+      <bpmn:incoming>Flow_30</bpmn:incoming>
+      <bpmn:outgoing>Flow_31</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Chiarimenti" name="Servono chiarimenti?" gatewayDirection="Diverging">
+      <bpmn:documentation>Se mancano informazioni necessarie o il brief è ambiguo, l’agente invia le domande nel chatbot. Il ciclo può ripetersi prima di avviare la generazione.</bpmn:documentation>
+      <bpmn:incoming>Flow_31</bpmn:incoming>
+      <bpmn:outgoing>Flow_32</bpmn:outgoing>
+      <bpmn:outgoing>Flow_34</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Rispondi" name="Rispondere alle domande dell’agente">
+      <bpmn:incoming>Flow_32</bpmn:incoming>
+      <bpmn:outgoing>Flow_33</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Orchestra" name="Orchestrare la creazione con un agente LLM">
+      <bpmn:documentation>L’agente orchestratore LLM interpreta il brief, considera le linee del brand e i media allegati, sceglie il formato richiesto e prepara la generazione.</bpmn:documentation>
+      <bpmn:incoming>Flow_34</bpmn:incoming>
+      <bpmn:outgoing>Flow_35</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Formato" name="Formato richiesto?" gatewayDirection="Diverging">
+      <bpmn:incoming>Flow_35</bpmn:incoming>
+      <bpmn:outgoing>Flow_36</bpmn:outgoing>
+      <bpmn:outgoing>Flow_37</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="CreaVideo" name="Comporre e renderizzare con Remotion">
+      <bpmn:documentation>L’agente struttura scene, testo e media in una composizione video, che viene renderizzata con Remotion.</bpmn:documentation>
+      <bpmn:incoming>Flow_36</bpmn:incoming>
+      <bpmn:outgoing>Flow_38</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="CreaImmagine" name="Generare l’immagine con GPT Image">
+      <bpmn:documentation>L’agente passa a GPT Image le istruzioni e gli allegati pertinenti.</bpmn:documentation>
+      <bpmn:incoming>Flow_37</bpmn:incoming>
+      <bpmn:outgoing>Flow_39</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="UnisciCrea" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_38</bpmn:incoming>
+      <bpmn:incoming>Flow_39</bpmn:incoming>
+      <bpmn:outgoing>Flow_40</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Testi" name="Generare caption e tag">
+      <bpmn:documentation>Usare l’LLM per generare una caption e i tag o hashtag pertinenti al contenuto e ai social di destinazione.</bpmn:documentation>
+      <bpmn:incoming>Flow_40</bpmn:incoming>
+      <bpmn:outgoing>Flow_41</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Revisione" name="Rivedere la bozza e selezionare i canali">
+      <bpmn:documentation>Mostrare l’anteprima del media e dei testi e consentire la scelta degli account social collegati.</bpmn:documentation>
+      <bpmn:incoming>Flow_41</bpmn:incoming>
+      <bpmn:outgoing>Flow_42</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="PubblicaScelta" name="Clic su «Pubblica»?" gatewayDirection="Diverging">
+      <bpmn:incoming>Flow_42</bpmn:incoming>
+      <bpmn:outgoing>Flow_43</bpmn:outgoing>
+      <bpmn:outgoing>Flow_44</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Bozza" name="Bozza salvata">
+      <bpmn:documentation>Se l’utente chiude la revisione senza premere Pubblica, salvare la bozza, compresi media, caption e tag, per consentirne la riapertura.</bpmn:documentation>
+      <bpmn:incoming>Flow_43</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="AvvioBozza" name="In un secondo momento">
+      <bpmn:documentation>L’utente può riaprire una bozza salvata e pubblicarla in una sessione successiva.</bpmn:documentation>
+      <bpmn:outgoing>Flow_45</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="PubblicaBozza" name="Riaprire la bozza, scegliere i canali e premere Pubblica">
+      <bpmn:documentation>Rivedere la bozza salvata, scegliere o aggiornare gli account di destinazione e avviare la pubblicazione premendo Pubblica.</bpmn:documentation>
+      <bpmn:incoming>Flow_45</bpmn:incoming>
+      <bpmn:outgoing>Flow_46</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Pubblica" name="Pubblicare via API sui canali autorizzati">
+      <bpmn:documentation>Solo dopo il clic dell’utente sul pulsante Pubblica, verificare permessi e compatibilità di media e formato. Inviare il post via API dove supportato. Mostrare per ogni canale l’esito, incluse limitazioni o errori, e conservare la bozza per i canali non pubblicati.</bpmn:documentation>
+      <bpmn:incoming>Flow_44</bpmn:incoming>
+      <bpmn:incoming>Flow_46</bpmn:incoming>
+      <bpmn:outgoing>Flow_47</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EsitoPubblica" name="Esito per canale">
+      <bpmn:incoming>Flow_47</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_29" sourceRef="AvvioCrea" targetRef="Brief" />
+    <bpmn:sequenceFlow id="Flow_30" sourceRef="Brief" targetRef="ValutaBrief" />
+    <bpmn:sequenceFlow id="Flow_31" sourceRef="ValutaBrief" targetRef="Chiarimenti" />
+    <bpmn:sequenceFlow id="Flow_32" sourceRef="Chiarimenti" targetRef="Rispondi" name="Sì" />
+    <bpmn:sequenceFlow id="Flow_33" sourceRef="Rispondi" targetRef="Brief" name="Risposte" />
+    <bpmn:sequenceFlow id="Flow_34" sourceRef="Chiarimenti" targetRef="Orchestra" name="No" />
+    <bpmn:sequenceFlow id="Flow_35" sourceRef="Orchestra" targetRef="Formato" />
+    <bpmn:sequenceFlow id="Flow_36" sourceRef="Formato" targetRef="CreaVideo" name="Video" />
+    <bpmn:sequenceFlow id="Flow_37" sourceRef="Formato" targetRef="CreaImmagine" name="Immagine" />
+    <bpmn:sequenceFlow id="Flow_38" sourceRef="CreaVideo" targetRef="UnisciCrea" />
+    <bpmn:sequenceFlow id="Flow_39" sourceRef="CreaImmagine" targetRef="UnisciCrea" />
+    <bpmn:sequenceFlow id="Flow_40" sourceRef="UnisciCrea" targetRef="Testi" />
+    <bpmn:sequenceFlow id="Flow_41" sourceRef="Testi" targetRef="Revisione" />
+    <bpmn:sequenceFlow id="Flow_42" sourceRef="Revisione" targetRef="PubblicaScelta" />
+    <bpmn:sequenceFlow id="Flow_43" sourceRef="PubblicaScelta" targetRef="Bozza" name="No" />
+    <bpmn:sequenceFlow id="Flow_44" sourceRef="PubblicaScelta" targetRef="Pubblica" name="Sì" />
+    <bpmn:sequenceFlow id="Flow_45" sourceRef="AvvioBozza" targetRef="PubblicaBozza" />
+    <bpmn:sequenceFlow id="Flow_46" sourceRef="PubblicaBozza" targetRef="Pubblica" />
+    <bpmn:sequenceFlow id="Flow_47" sourceRef="Pubblica" targetRef="EsitoPubblica" />
+  </bpmn:process>
+  <bpmn:process id="Process_Idee" name="Suggerimenti per il prompt nel chatbot" isExecutable="false">
+    <bpmn:laneSet id="Process_Idee_lanes">
+      <bpmn:lane id="Lane_IdeeUtente" name="Utente">
+        <bpmn:flowNodeRef>AvvioIdee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ChiediIdee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ScegliPrompt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FineIdee</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_IdeeAdsSystem" name="AdsSystem">
+        <bpmn:flowNodeRef>LeggiRiferimenti</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DatiTrend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>NessunTrend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AnalizzaTrend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ProponiPrompt</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="AvvioIdee" name="Chatbot aperto">
+      <bpmn:outgoing>Flow_48</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="ChiediIdee" name="Premere «Mi sento fortunato» per ricevere idee">
+      <bpmn:incoming>Flow_48</bpmn:incoming>
+      <bpmn:outgoing>Flow_49</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="LeggiRiferimenti" name="Ordinare i post del brand per numero di reazioni">
+      <bpmn:documentation>Usare esclusivamente i post del brand presenti in AdsSystem, sia inseriti manualmente sia sincronizzati. Ordinare i post per numero totale di reazioni note, dal maggiore al minore, nell’ambito dei canali selezionati. Un conteggio mancante è distinto dallo zero osservato.</bpmn:documentation>
+      <bpmn:incoming>Flow_49</bpmn:incoming>
+      <bpmn:outgoing>Flow_50</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="DatiTrend" name="Post con reazioni note?" gatewayDirection="Diverging">
+      <bpmn:documentation>Proseguire se è presente almeno un post del brand con un conteggio di reazioni noto.</bpmn:documentation>
+      <bpmn:incoming>Flow_50</bpmn:incoming>
+      <bpmn:outgoing>Flow_51</bpmn:outgoing>
+      <bpmn:outgoing>Flow_52</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="NessunTrend" name="Dati sulle reazioni mancanti">
+      <bpmn:documentation>Mostrare che mancano dati sulle reazioni e indicare come inserirli manualmente o sincronizzarli.</bpmn:documentation>
+      <bpmn:incoming>Flow_52</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="AnalizzaTrend" name="Individuare con un LLM temi, hook, tono e formati">
+      <bpmn:documentation>Con un LLM estrarre tema, apertura, formato, tono e altri elementi ricorrenti nei post selezionati. Se è disponibile un solo post, presentarlo come singolo riferimento senza inferire ricorrenze. I trend sono filoni interni osservati nello storico del brand.</bpmn:documentation>
+      <bpmn:incoming>Flow_51</bpmn:incoming>
+      <bpmn:outgoing>Flow_53</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="ProponiPrompt" name="Proporre idee originali sullo stesso filone">
+      <bpmn:documentation>Generare idee originali sulla stessa linea editoriale, adattate al brand. Per ciascuna idea mostrare un prompt utilizzabile, i post del brand che l’hanno ispirata e le caratteristiche riprese.</bpmn:documentation>
+      <bpmn:incoming>Flow_53</bpmn:incoming>
+      <bpmn:outgoing>Flow_54</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="ScegliPrompt" name="Scegliere o modificare un prompt suggerito">
+      <bpmn:documentation>Inserire il suggerimento scelto nel campo del chatbot come testo modificabile. L’utente decide quando inviarlo per avviare il flusso di creazione.</bpmn:documentation>
+      <bpmn:incoming>Flow_54</bpmn:incoming>
+      <bpmn:outgoing>Flow_55</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="FineIdee" name="Prompt pronto nel chatbot">
+      <bpmn:incoming>Flow_55</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_48" sourceRef="AvvioIdee" targetRef="ChiediIdee" />
+    <bpmn:sequenceFlow id="Flow_49" sourceRef="ChiediIdee" targetRef="LeggiRiferimenti" />
+    <bpmn:sequenceFlow id="Flow_50" sourceRef="LeggiRiferimenti" targetRef="DatiTrend" />
+    <bpmn:sequenceFlow id="Flow_51" sourceRef="DatiTrend" targetRef="AnalizzaTrend" name="Sì" />
+    <bpmn:sequenceFlow id="Flow_52" sourceRef="DatiTrend" targetRef="NessunTrend" name="No" />
+    <bpmn:sequenceFlow id="Flow_53" sourceRef="AnalizzaTrend" targetRef="ProponiPrompt" />
+    <bpmn:sequenceFlow id="Flow_54" sourceRef="ProponiPrompt" targetRef="ScegliPrompt" />
+    <bpmn:sequenceFlow id="Flow_55" sourceRef="ScegliPrompt" targetRef="FineIdee" />
+  </bpmn:process>
+  <bpmn:process id="Process_Discovery" name="Ricerca nuovi utenti" isExecutable="false">
+    <bpmn:laneSet id="D_Lanes">
+      <bpmn:lane id="D_Lane_u" name="Utente">
+        <bpmn:flowNodeRef>D_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_Brief</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_End</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="D_Lane_s" name="AdsSystem">
+        <bpmn:flowNodeRef>D_Access</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_Pattern</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_Search</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_Rank</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_Found</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_No</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="D_Start" name="Ricerca avviata">
+      <bpmn:outgoing>D_F1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="D_Brief" name="Scegliere account e obiettivo">
+      <bpmn:incoming>D_F1</bpmn:incoming>
+      <bpmn:outgoing>D_F2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="D_Access" name="Leggere follower e fonti autorizzate">
+      <bpmn:incoming>D_F2</bpmn:incoming>
+      <bpmn:outgoing>D_F3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="D_Pattern" name="Estrarre pattern solo dai follower">
+      <bpmn:incoming>D_F3</bpmn:incoming>
+      <bpmn:outgoing>D_F4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="D_Search" name="Solo se pattern validi: cercare candidati">
+      <bpmn:incoming>D_F4</bpmn:incoming>
+      <bpmn:outgoing>D_F5</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="D_Rank" name="Filtrare e ordinare per affinità e affidabilità">
+      <bpmn:incoming>D_F5</bpmn:incoming>
+      <bpmn:outgoing>D_F6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="D_Found" name="Profili idonei?">
+      <bpmn:incoming>D_F6</bpmn:incoming>
+      <bpmn:outgoing>D_F7</bpmn:outgoing>
+      <bpmn:outgoing>D_F9</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="D_Review" name="Valutare profili, motivi e aprire o salvare i preferiti">
+      <bpmn:incoming>D_F7</bpmn:incoming>
+      <bpmn:outgoing>D_F8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="D_End" name="Risultati consultati">
+      <bpmn:incoming>D_F8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="D_No" name="Dati o candidati insufficienti">
+      <bpmn:incoming>D_F9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="D_F1" sourceRef="D_Start" targetRef="D_Brief" />
+    <bpmn:sequenceFlow id="D_F2" sourceRef="D_Brief" targetRef="D_Access" />
+    <bpmn:sequenceFlow id="D_F3" sourceRef="D_Access" targetRef="D_Pattern" />
+    <bpmn:sequenceFlow id="D_F4" sourceRef="D_Pattern" targetRef="D_Search" />
+    <bpmn:sequenceFlow id="D_F5" sourceRef="D_Search" targetRef="D_Rank" />
+    <bpmn:sequenceFlow id="D_F6" sourceRef="D_Rank" targetRef="D_Found" />
+    <bpmn:sequenceFlow id="D_F7" sourceRef="D_Found" targetRef="D_Review" name="Sì" />
+    <bpmn:sequenceFlow id="D_F8" sourceRef="D_Review" targetRef="D_End" />
+    <bpmn:sequenceFlow id="D_F9" sourceRef="D_Found" targetRef="D_No" name="No" />
+  </bpmn:process>
+  <bpmn:collaboration id="Collaboration_AdsSystem">
+    <bpmn:participant id="Pool_AdsSystem" name="Onboarding e raccolta social" processRef="Process_AdsSystem" />
+    <bpmn:participant id="Pool_Rischi" name="Analisi del rischio reputazionale per post" processRef="Process_Rischi" />
+    <bpmn:participant id="Pool_Correzioni" name="Correzione su richiesta per singolo problema" processRef="Process_Correzioni" />
+    <bpmn:participant id="Pool_Creazione" name="Creazione via chatbot e pubblicazione" processRef="Process_Creazione" />
+    <bpmn:participant id="Pool_Idee" name="Suggerimenti per il prompt nel chatbot" processRef="Process_Idee" />
+    <bpmn:participant id="Pool_Discovery" name="Ricerca nuovi utenti" processRef="Process_Discovery" />
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_AdsSystem">
+    <bpmndi:BPMNPlane id="Plane_AdsSystem" bpmnElement="Collaboration_AdsSystem">
+      <bpmndi:BPMNShape id="Pool_AdsSystem_di" bpmnElement="Pool_AdsSystem" isHorizontal="true">
+        <dc:Bounds x="35" y="104" width="1740" height="402" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Utente_di" bpmnElement="Lane_Utente" isHorizontal="true">
+        <dc:Bounds x="65" y="104" width="1710" height="221" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_AdsSystem_di" bpmnElement="Lane_AdsSystem" isHorizontal="true">
+        <dc:Bounds x="65" y="325" width="1710" height="181" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Rischi_di" bpmnElement="Pool_Rischi" isHorizontal="true">
+        <dc:Bounds x="35" y="618" width="1740" height="258" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_RischiUtente_di" bpmnElement="Lane_RischiUtente" isHorizontal="true">
+        <dc:Bounds x="65" y="618" width="1710" height="134" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_RischiAdsSystem_di" bpmnElement="Lane_RischiAdsSystem" isHorizontal="true">
+        <dc:Bounds x="65" y="752" width="1710" height="124" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Correzioni_di" bpmnElement="Pool_Correzioni" isHorizontal="true">
+        <dc:Bounds x="35" y="952" width="1740" height="258" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_FixUtente_di" bpmnElement="Lane_FixUtente" isHorizontal="true">
+        <dc:Bounds x="65" y="952" width="1710" height="132" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_FixAdsSystem_di" bpmnElement="Lane_FixAdsSystem" isHorizontal="true">
+        <dc:Bounds x="65" y="1084" width="1710" height="126" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Creazione_di" bpmnElement="Pool_Creazione" isHorizontal="true">
+        <dc:Bounds x="35" y="1298" width="1740" height="374" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_CreaUtente_di" bpmnElement="Lane_CreaUtente" isHorizontal="true">
+        <dc:Bounds x="65" y="1298" width="1710" height="136" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_CreaAdsSystem_di" bpmnElement="Lane_CreaAdsSystem" isHorizontal="true">
+        <dc:Bounds x="65" y="1434" width="1710" height="238" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Idee_di" bpmnElement="Pool_Idee" isHorizontal="true">
+        <dc:Bounds x="35" y="1746" width="1740" height="270" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_IdeeUtente_di" bpmnElement="Lane_IdeeUtente" isHorizontal="true">
+        <dc:Bounds x="65" y="1746" width="1710" height="136" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_IdeeAdsSystem_di" bpmnElement="Lane_IdeeAdsSystem" isHorizontal="true">
+        <dc:Bounds x="65" y="1882" width="1710" height="134" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Avvio_di" bpmnElement="Avvio">
+        <dc:Bounds x="95.0" y="228.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="72" y="282" width="80" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Azienda_di" bpmnElement="Azienda">
+        <dc:Bounds x="146.0" y="209.0" width="158" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Brand_di" bpmnElement="Brand">
+        <dc:Bounds x="335.0" y="209.0" width="158" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SalvaBrand_di" bpmnElement="SalvaBrand">
+        <dc:Bounds x="469.5" y="369.0" width="151" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Canali_di" bpmnElement="Canali" isMarkerVisible="true">
+        <dc:Bounds x="663.0" y="221.0" width="48" height="48" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="696" y="179" width="128" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Collega_di" bpmnElement="Collega">
+        <dc:Bounds x="757.0" y="203.0" width="202" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Verifica_di" bpmnElement="Verifica">
+        <dc:Bounds x="917.0" y="369.0" width="170" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AutoSync_di" bpmnElement="AutoSync" isMarkerVisible="true">
+        <dc:Bounds x="1126.0" y="381.0" width="48" height="48" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1093" y="445" width="114" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Richiesta_di" bpmnElement="Richiesta">
+        <dc:Bounds x="1498.0" y="138.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1430" y="112" width="170" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Manuale_di" bpmnElement="Manuale">
+        <dc:Bounds x="1190.0" y="209.0" width="190" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sincronizza_di" bpmnElement="Sincronizza">
+        <dc:Bounds x="1207.0" y="369.0" width="156" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Riunisci_di" bpmnElement="Riunisci" isMarkerVisible="true">
+        <dc:Bounds x="1414.0" y="384.0" width="42" height="42" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Archivia_di" bpmnElement="Archivia">
+        <dc:Bounds x="1490.0" y="369.0" width="160" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fine_di" bpmnElement="Fine">
+        <dc:Bounds x="1693.0" y="388.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1663" y="432" width="94" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AvvioAnalisi_di" bpmnElement="AvvioAnalisi">
+        <dc:Bounds x="95.0" y="655.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="88" y="703" width="112" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChiediAnalisi_di" bpmnElement="ChiediAnalisi">
+        <dc:Bounds x="211.0" y="636.0" width="188" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AnalizzaPost_di" bpmnElement="AnalizzaPost">
+        <dc:Bounds x="501.0" y="779.0" width="228" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ValutaRischi_di" bpmnElement="ValutaRischi">
+        <dc:Bounds x="811.0" y="779.0" width="228" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ConsultaEsito_di" bpmnElement="ConsultaEsito">
+        <dc:Bounds x="1121.0" y="636.0" width="208" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FineAnalisi_di" bpmnElement="FineAnalisi">
+        <dc:Bounds x="1443.0" y="655.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1394" y="703" width="132" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AvvioFix_di" bpmnElement="AvvioFix">
+        <dc:Bounds x="95.0" y="1001.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="90" y="1049" width="123" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChiediFix_di" bpmnElement="ChiediFix">
+        <dc:Bounds x="198.0" y="982.0" width="204" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TipoFix_di" bpmnElement="TipoFix" isMarkerVisible="true">
+        <dc:Bounds x="479.0" y="994.0" width="48" height="48" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="443" y="958" width="120" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FixVideo_di" bpmnElement="FixVideo">
+        <dc:Bounds x="629.0" y="982.0" width="212" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FixIA_di" bpmnElement="FixIA">
+        <dc:Bounds x="629.0" y="1110.0" width="212" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UnisciFix_di" bpmnElement="UnisciFix" isMarkerVisible="true">
+        <dc:Bounds x="939.0" y="1125.0" width="42" height="42" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="VediFix_di" bpmnElement="VediFix">
+        <dc:Bounds x="1060.0" y="982.0" width="176" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FineFix_di" bpmnElement="FineFix">
+        <dc:Bounds x="1333.0" y="1001.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1294" y="1049" width="112" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AvvioCrea_di" bpmnElement="AvvioCrea">
+        <dc:Bounds x="95.0" y="1353.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="90" y="1401" width="110" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Brief_di" bpmnElement="Brief">
+        <dc:Bounds x="178.0" y="1334.0" width="236" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ValutaBrief_di" bpmnElement="ValutaBrief">
+        <dc:Bounds x="132.0" y="1438.0" width="200" height="66" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Chiarimenti_di" bpmnElement="Chiarimenti" isMarkerVisible="true">
+        <dc:Bounds x="397.0" y="1447.0" width="48" height="48" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="347" y="1406" width="141" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rispondi_di" bpmnElement="Rispondi">
+        <dc:Bounds x="569.0" y="1334.0" width="212" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Orchestra_di" bpmnElement="Orchestra">
+        <dc:Bounds x="327.0" y="1514.0" width="188" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Formato_di" bpmnElement="Formato" isMarkerVisible="true">
+        <dc:Bounds x="541.0" y="1526.0" width="48" height="48" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="503" y="1645" width="124" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreaVideo_di" bpmnElement="CreaVideo">
+        <dc:Bounds x="635.0" y="1458.0" width="200" height="66" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreaImmagine_di" bpmnElement="CreaImmagine">
+        <dc:Bounds x="635.0" y="1576.0" width="200" height="66" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UnisciCrea_di" bpmnElement="UnisciCrea" isMarkerVisible="true">
+        <dc:Bounds x="859.0" y="1529.0" width="42" height="42" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Testi_di" bpmnElement="Testi">
+        <dc:Bounds x="922.0" y="1514.0" width="160" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Revisione_di" bpmnElement="Revisione">
+        <dc:Bounds x="1066.0" y="1334.0" width="188" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PubblicaScelta_di" bpmnElement="PubblicaScelta" isMarkerVisible="true">
+        <dc:Bounds x="1296.0" y="1346.0" width="48" height="48" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1242" y="1309" width="156" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Bozza_di" bpmnElement="Bozza">
+        <dc:Bounds x="1478.0" y="1353.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1438" y="1400" width="114" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AvvioBozza_di" bpmnElement="AvvioBozza">
+        <dc:Bounds x="1605.0" y="1305.0" width="30" height="30" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1434" y="1305" width="170" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PubblicaBozza_di" bpmnElement="PubblicaBozza">
+        <dc:Bounds x="1536.0" y="1337.0" width="218" height="66" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pubblica_di" bpmnElement="Pubblica">
+        <dc:Bounds x="1406.0" y="1514.0" width="178" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EsitoPubblica_di" bpmnElement="EsitoPubblica">
+        <dc:Bounds x="1693.0" y="1533.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1648" y="1582" width="124" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AvvioIdee_di" bpmnElement="AvvioIdee">
+        <dc:Bounds x="95.0" y="1795.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="90" y="1842" width="110" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChiediIdee_di" bpmnElement="ChiediIdee">
+        <dc:Bounds x="183.0" y="1776.0" width="224" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LeggiRiferimenti_di" bpmnElement="LeggiRiferimenti">
+        <dc:Bounds x="429.0" y="1916.0" width="214" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DatiTrend_di" bpmnElement="DatiTrend" isMarkerVisible="true">
+        <dc:Bounds x="654.0" y="1936.0" width="32" height="32" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="590" y="1991" width="160" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NessunTrend_di" bpmnElement="NessunTrend">
+        <dc:Bounds x="938.0" y="1891.0" width="30" height="30" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="971" y="1894" width="189" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AnalizzaTrend_di" bpmnElement="AnalizzaTrend">
+        <dc:Bounds x="700.0" y="1916.0" width="216" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ProponiPrompt_di" bpmnElement="ProponiPrompt">
+        <dc:Bounds x="969.0" y="1916.0" width="210" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ScegliPrompt_di" bpmnElement="ScegliPrompt">
+        <dc:Bounds x="1233.0" y="1776.0" width="210" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FineIdee_di" bpmnElement="FineIdee">
+        <dc:Bounds x="1588.0" y="1795.0" width="34" height="34" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1509" y="1842" width="192" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="129" y="245" />
+        <di:waypoint x="146" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="304" y="245" />
+        <di:waypoint x="335" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="493" y="245" />
+        <di:waypoint x="545" y="245" />
+        <di:waypoint x="545" y="369" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="621" y="405" />
+        <di:waypoint x="687" y="405" />
+        <di:waypoint x="687" y="269" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="711" y="245" />
+        <di:waypoint x="757" y="245" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="733" y="225" width="30" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="687" y="221" />
+        <di:waypoint x="687" y="155" />
+        <di:waypoint x="1245" y="155" />
+        <di:waypoint x="1245" y="209" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="706" y="132" width="44" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
+        <di:waypoint x="959" y="245" />
+        <di:waypoint x="1002" y="245" />
+        <di:waypoint x="1002" y="369" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
+        <di:waypoint x="1087" y="405" />
+        <di:waypoint x="1126" y="405" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
+        <di:waypoint x="1174" y="405" />
+        <di:waypoint x="1207" y="405" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1176" y="383" width="30" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10">
+        <di:waypoint x="1150" y="381" />
+        <di:waypoint x="1150" y="245" />
+        <di:waypoint x="1190" y="245" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1154" y="222" width="30" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11">
+        <di:waypoint x="1498" y="155" />
+        <di:waypoint x="1335" y="155" />
+        <di:waypoint x="1335" y="209" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12">
+        <di:waypoint x="1380" y="245" />
+        <di:waypoint x="1435" y="245" />
+        <di:waypoint x="1435" y="384" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13">
+        <di:waypoint x="1363" y="405" />
+        <di:waypoint x="1414" y="405" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14">
+        <di:waypoint x="1456" y="405" />
+        <di:waypoint x="1490" y="405" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15">
+        <di:waypoint x="1650" y="405" />
+        <di:waypoint x="1693" y="405" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16">
+        <di:waypoint x="129" y="672" />
+        <di:waypoint x="211" y="672" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17">
+        <di:waypoint x="399" y="672" />
+        <di:waypoint x="615" y="672" />
+        <di:waypoint x="615" y="779" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18">
+        <di:waypoint x="729" y="815" />
+        <di:waypoint x="811" y="815" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_di" bpmnElement="Flow_19">
+        <di:waypoint x="1039" y="815" />
+        <di:waypoint x="1225" y="815" />
+        <di:waypoint x="1225" y="708" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_di" bpmnElement="Flow_20">
+        <di:waypoint x="1329" y="672" />
+        <di:waypoint x="1443" y="672" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21">
+        <di:waypoint x="129" y="1018" />
+        <di:waypoint x="198" y="1018" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_22_di" bpmnElement="Flow_22">
+        <di:waypoint x="402" y="1018" />
+        <di:waypoint x="479" y="1018" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_23_di" bpmnElement="Flow_23">
+        <di:waypoint x="527" y="1018" />
+        <di:waypoint x="629" y="1018" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="550" y="993" width="55" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_24_di" bpmnElement="Flow_24">
+        <di:waypoint x="503" y="1042" />
+        <di:waypoint x="503" y="1146" />
+        <di:waypoint x="629" y="1146" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="510" y="1120" width="113" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_25_di" bpmnElement="Flow_25">
+        <di:waypoint x="841" y="1018" />
+        <di:waypoint x="960" y="1018" />
+        <di:waypoint x="960" y="1125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_26_di" bpmnElement="Flow_26">
+        <di:waypoint x="841" y="1146" />
+        <di:waypoint x="939" y="1146" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_27_di" bpmnElement="Flow_27">
+        <di:waypoint x="981" y="1146" />
+        <di:waypoint x="1148" y="1146" />
+        <di:waypoint x="1148" y="1054" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_28_di" bpmnElement="Flow_28">
+        <di:waypoint x="1236" y="1018" />
+        <di:waypoint x="1333" y="1018" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_29_di" bpmnElement="Flow_29">
+        <di:waypoint x="129" y="1370" />
+        <di:waypoint x="178" y="1370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_30_di" bpmnElement="Flow_30">
+        <di:waypoint x="296" y="1406" />
+        <di:waypoint x="296" y="1438" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_31_di" bpmnElement="Flow_31">
+        <di:waypoint x="332" y="1471" />
+        <di:waypoint x="397" y="1471" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_32_di" bpmnElement="Flow_32">
+        <di:waypoint x="445" y="1471" />
+        <di:waypoint x="477" y="1471" />
+        <di:waypoint x="477" y="1445" />
+        <di:waypoint x="675" y="1445" />
+        <di:waypoint x="675" y="1406" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="479" y="1423" width="30" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_33_di" bpmnElement="Flow_33">
+        <di:waypoint x="675" y="1334" />
+        <di:waypoint x="675" y="1313" />
+        <di:waypoint x="296" y="1313" />
+        <di:waypoint x="296" y="1334" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="459" y="1298" width="65" height="17" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_34_di" bpmnElement="Flow_34">
+        <di:waypoint x="421" y="1495" />
+        <di:waypoint x="421" y="1514" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="431" y="1495" width="30" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_35_di" bpmnElement="Flow_35">
+        <di:waypoint x="515" y="1550" />
+        <di:waypoint x="541" y="1550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_36_di" bpmnElement="Flow_36">
+        <di:waypoint x="565" y="1526" />
+        <di:waypoint x="565" y="1491" />
+        <di:waypoint x="635" y="1491" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="579" y="1470" width="48" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_37_di" bpmnElement="Flow_37">
+        <di:waypoint x="565" y="1574" />
+        <di:waypoint x="565" y="1609" />
+        <di:waypoint x="635" y="1609" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="567" y="1586" width="68" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_38_di" bpmnElement="Flow_38">
+        <di:waypoint x="835" y="1491" />
+        <di:waypoint x="880" y="1491" />
+        <di:waypoint x="880" y="1529" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_39_di" bpmnElement="Flow_39">
+        <di:waypoint x="835" y="1609" />
+        <di:waypoint x="880" y="1609" />
+        <di:waypoint x="880" y="1571" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_40_di" bpmnElement="Flow_40">
+        <di:waypoint x="901" y="1550" />
+        <di:waypoint x="922" y="1550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_41_di" bpmnElement="Flow_41">
+        <di:waypoint x="1082" y="1550" />
+        <di:waypoint x="1160" y="1550" />
+        <di:waypoint x="1160" y="1406" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_42_di" bpmnElement="Flow_42">
+        <di:waypoint x="1254" y="1370" />
+        <di:waypoint x="1296" y="1370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_43_di" bpmnElement="Flow_43">
+        <di:waypoint x="1344" y="1370" />
+        <di:waypoint x="1478" y="1370" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1382" y="1345" width="42" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_44_di" bpmnElement="Flow_44">
+        <di:waypoint x="1320" y="1394" />
+        <di:waypoint x="1320" y="1550" />
+        <di:waypoint x="1406" y="1550" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1327" y="1525" width="38" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_45_di" bpmnElement="Flow_45">
+        <di:waypoint x="1635" y="1320" />
+        <di:waypoint x="1660" y="1320" />
+        <di:waypoint x="1660" y="1337" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_46_di" bpmnElement="Flow_46">
+        <di:waypoint x="1645" y="1403" />
+        <di:waypoint x="1645" y="1463" />
+        <di:waypoint x="1535" y="1463" />
+        <di:waypoint x="1535" y="1514" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_47_di" bpmnElement="Flow_47">
+        <di:waypoint x="1584" y="1550" />
+        <di:waypoint x="1693" y="1550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_48_di" bpmnElement="Flow_48">
+        <di:waypoint x="129" y="1812" />
+        <di:waypoint x="183" y="1812" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_49_di" bpmnElement="Flow_49">
+        <di:waypoint x="407" y="1812" />
+        <di:waypoint x="536" y="1812" />
+        <di:waypoint x="536" y="1916" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_50_di" bpmnElement="Flow_50">
+        <di:waypoint x="643" y="1952" />
+        <di:waypoint x="654" y="1952" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_51_di" bpmnElement="Flow_51">
+        <di:waypoint x="686" y="1952" />
+        <di:waypoint x="700" y="1952" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="681" y="1932" width="20" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_52_di" bpmnElement="Flow_52">
+        <di:waypoint x="670" y="1936" />
+        <di:waypoint x="670" y="1906" />
+        <di:waypoint x="938" y="1906" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="690" y="1885" width="30" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_53_di" bpmnElement="Flow_53">
+        <di:waypoint x="916" y="1952" />
+        <di:waypoint x="969" y="1952" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_54_di" bpmnElement="Flow_54">
+        <di:waypoint x="1179" y="1952" />
+        <di:waypoint x="1338" y="1952" />
+        <di:waypoint x="1338" y="1848" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_55_di" bpmnElement="Flow_55">
+        <di:waypoint x="1443" y="1812" />
+        <di:waypoint x="1588" y="1812" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Discovery_di" bpmnElement="Pool_Discovery" isHorizontal="true">
+        <dc:Bounds x="35" y="2100" width="1740" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Lane_u_di" bpmnElement="D_Lane_u" isHorizontal="true">
+        <dc:Bounds x="65" y="2100" width="1710" height="145" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Lane_s_di" bpmnElement="D_Lane_s" isHorizontal="true">
+        <dc:Bounds x="65" y="2245" width="1710" height="215" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Start_di" bpmnElement="D_Start">
+        <dc:Bounds x="94" y="2161" width="34" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Brief_di" bpmnElement="D_Brief">
+        <dc:Bounds x="160" y="2142" width="190" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Access_di" bpmnElement="D_Access">
+        <dc:Bounds x="365" y="2274" width="185" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Pattern_di" bpmnElement="D_Pattern">
+        <dc:Bounds x="585" y="2274" width="205" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Search_di" bpmnElement="D_Search">
+        <dc:Bounds x="825" y="2274" width="205" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Rank_di" bpmnElement="D_Rank">
+        <dc:Bounds x="1065" y="2274" width="190" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Found_di" bpmnElement="D_Found">
+        <dc:Bounds x="1286" y="2290" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Review_di" bpmnElement="D_Review">
+        <dc:Bounds x="1360" y="2142" width="245" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_End_di" bpmnElement="D_End">
+        <dc:Bounds x="1695" y="2161" width="34" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_No_di" bpmnElement="D_No">
+        <dc:Bounds x="1450" y="2395" width="34" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="D_F1_di" bpmnElement="D_F1">
+        <di:waypoint x="128" y="2178" />
+        <di:waypoint x="160" y="2178" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F2_di" bpmnElement="D_F2">
+        <di:waypoint x="350" y="2178" />
+        <di:waypoint x="457" y="2178" />
+        <di:waypoint x="457" y="2274" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F3_di" bpmnElement="D_F3">
+        <di:waypoint x="550" y="2312" />
+        <di:waypoint x="585" y="2312" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F4_di" bpmnElement="D_F4">
+        <di:waypoint x="790" y="2312" />
+        <di:waypoint x="825" y="2312" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F5_di" bpmnElement="D_F5">
+        <di:waypoint x="1030" y="2312" />
+        <di:waypoint x="1065" y="2312" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F6_di" bpmnElement="D_F6">
+        <di:waypoint x="1255" y="2312" />
+        <di:waypoint x="1286" y="2312" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F7_di" bpmnElement="D_F7">
+        <di:waypoint x="1330" y="2312" />
+        <di:waypoint x="1482" y="2312" />
+        <di:waypoint x="1482" y="2214" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1340" y="2288" width="24" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F8_di" bpmnElement="D_F8">
+        <di:waypoint x="1605" y="2178" />
+        <di:waypoint x="1695" y="2178" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="D_F9_di" bpmnElement="D_F9">
+        <di:waypoint x="1308" y="2334" />
+        <di:waypoint x="1308" y="2412" />
+        <di:waypoint x="1450" y="2412" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1320" y="2386" width="24" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

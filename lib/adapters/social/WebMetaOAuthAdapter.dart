@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +7,11 @@ import '../../core/Fondazione/SocialAccount/AccountPage.dart';
 import '../../core/Fondazione/SocialAccount/MetaOAuthException.dart';
 import '../../core/Fondazione/SocialAccount/MetaOAuthSession.dart';
 import '../../core/Fondazione/SocialAccount/SocialPlatform.dart';
+import '../../core/shared_domain/Credential.dart';
+import '../../core/shared_domain/CredentialRef.dart';
+import '../../core/shared_domain/SecretVaultException.dart';
 import '../../ports/social/MetaOAuthPort.dart';
+import '../../ports/storage/SecretVaultPort.dart';
 import '../ai_media/Web.dart';
 
 /// Adapter della porta [MetaOAuthPort] basato su WebView e login OAuth Meta.
@@ -19,10 +22,10 @@ import '../ai_media/Web.dart';
 class WebMetaOAuthAdapter implements MetaOAuthPort {
   const WebMetaOAuthAdapter({
     required this.navigatorKey,
-    required this.appId,
+    this.vault,
+    this.appId = '',
+    this.appSecret = '',
     this.configId = '',
-    this.oauthProxyUrl =
-        'https://chatto.altervista.org/adszero/meta_oauth.php',
     this.graphApiVersion = 'v21.0',
     this.scopes = const <String>[
       'public_profile',
@@ -45,14 +48,16 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
   /// Chiave del navigatore dell'app usata per mostrare la WebView di login.
   final GlobalKey<NavigatorState> navigatorKey;
 
-  /// App ID dell'app Meta (configurato in `META_APP_ID`).
+  /// Vault da cui leggere le chiavi Meta aggiornate nelle impostazioni.
+  final SecretVaultPort? vault;
+
+  /// App ID dell'app Meta di fallback se [vault] non è configurato.
   final String appId;
 
-  /// Endpoint PHP server-side che scambia il `code` mantenendo il secret
-  /// dell'app lontano dal client (vedi `server/meta_oauth.php`).
-  final String oauthProxyUrl;
+  /// Chiave segreta dell'app Meta di fallback se [vault] non è configurato.
+  final String appSecret;
 
-  /// ID della configurazione Facebook Login for Business per Unified Login.
+  /// ID della configurazione Facebook Login for Business di fallback.
   final String configId;
 
   /// Versione della Graph API usata per il dialog OAuth.
@@ -61,14 +66,26 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
   /// Permessi richiesti durante il login Meta.
   final List<String> scopes;
 
+  Future<String> _resolveKey(String id, String fallback) async {
+    final SecretVaultPort? vault = this.vault;
+    if (vault == null) {
+      return fallback.trim();
+    }
+    try {
+      final Credential credential = await vault.resolve(CredentialRef(id));
+      return credential.apiKey.trim();
+    } on SecretVaultException {
+      return '';
+    }
+  }
+
   @override
   Future<MetaOAuthSession> authorize() async {
-    final String clientId = appId.trim();
+    final String clientId = await _resolveKey('META_APP_ID', appId);
     if (clientId.isEmpty) {
       throw const MetaOAuthException(
-        'META_APP_ID non configurato. Imposta la variabile d\'ambiente '
-        'META_APP_ID oppure --dart-define=META_APP_ID=... per usare '
-        'OAuth Meta.',
+        'META_APP_ID non configurato. Imposta la chiave nelle impostazioni '
+        'dell\'app.',
       );
     }
     final NavigatorState? navigator = navigatorKey.currentState;
@@ -112,9 +129,7 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
     }
     final String? accessToken = response.accessToken;
     if (accessToken == null || accessToken.isEmpty) {
-      throw const MetaOAuthException(
-        'Meta non ha restituito un access token.',
-      );
+      throw const MetaOAuthException('Meta non ha restituito un access token.');
     }
     return MetaOAuthSession(accessToken: accessToken);
   }
@@ -127,18 +142,28 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
   /// account Instagram assegnati viene letto da Graph API.
   @override
   Future<MetaOAuthSession> authorizeInstagram() async {
-    final String clientId = appId.trim();
+    final String clientId = await _resolveKey('META_APP_ID', appId);
     if (clientId.isEmpty) {
       throw const MetaOAuthException(
-        'META_APP_ID non configurato. Imposta la variabile d\'ambiente '
-        'META_APP_ID oppure --dart-define=META_APP_ID=... per usare '
-        'OAuth Meta.',
+        'META_APP_ID non configurato. Imposta la chiave nelle impostazioni '
+        'dell\'app.',
       );
     }
-    final String configurationId = configId.trim();
+    final String configurationId = await _resolveKey(
+      'META_CONFIG_ID',
+      configId,
+    );
     if (configurationId.isEmpty) {
       throw const MetaOAuthException(
-        'META_CONFIG_ID non configurato per il login Instagram.',
+        'META_CONFIG_ID non configurato per il login Instagram. Imposta la '
+        'chiave nelle impostazioni dell\'app.',
+      );
+    }
+    final String secret = await _resolveKey('META_APP_SECRET', appSecret);
+    if (secret.isEmpty) {
+      throw const MetaOAuthException(
+        'META_APP_SECRET non configurato. Imposta la chiave nelle '
+        'impostazioni dell\'app.',
       );
     }
     final NavigatorState? navigator = navigatorKey.currentState;
@@ -191,7 +216,11 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
       );
     }
 
-    final String accessToken = await _exchangeCodeForToken(code: code);
+    final String accessToken = await _exchangeCodeForToken(
+      clientId: clientId,
+      secret: secret,
+      code: code,
+    );
     final List<AccountPage> accounts = await _fetchInstagramAccounts(
       accessToken,
     );
@@ -201,24 +230,24 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
     );
   }
 
-  Future<String> _exchangeCodeForToken({required String code}) async {
-    final String proxyUrl = oauthProxyUrl.trim();
-    if (proxyUrl.isEmpty) {
-      throw const MetaOAuthException(
-        'Endpoint proxy OAuth Meta non configurato.',
-      );
-    }
-    final List<int> payload = utf8.encode(
-      'code=${Uri.encodeQueryComponent(code)}'
-      '&redirect_uri=${Uri.encodeQueryComponent(redirectUri)}',
+  Future<String> _exchangeCodeForToken({
+    required String clientId,
+    required String secret,
+    required String code,
+  }) async {
+    final Uri uri = Uri.https(
+      'graph.facebook.com',
+      '/$graphApiVersion/oauth/access_token',
+      <String, String>{
+        'client_id': clientId,
+        'client_secret': secret,
+        'redirect_uri': redirectUri,
+        'code': code,
+      },
     );
     final WebResponse response;
     try {
-      response = await Web.raw(
-        proxyUrl,
-        payload,
-        contentType: 'application/x-www-form-urlencoded',
-      ).post();
+      response = await Web(uri.toString()).get();
     } catch (_) {
       throw const MetaOAuthException(
         'Scambio del codice Meta fallito. Verifica la connessione di rete.',
@@ -232,9 +261,7 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
     }
     final String? token = body?['access_token']?.toString().trim();
     if (token == null || token.isEmpty) {
-      throw const MetaOAuthException(
-        'Meta non ha restituito un access token.',
-      );
+      throw const MetaOAuthException('Meta non ha restituito un access token.');
     }
     return token;
   }
@@ -320,7 +347,9 @@ class WebMetaOAuthAdapter implements MetaOAuthPort {
   static String _randomState() {
     final Random random = Random.secure();
     final List<int> bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    return bytes.map((int byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return bytes
+        .map((int byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 }
 
@@ -440,9 +469,7 @@ class _MetaOAuthPageState extends State<_MetaOAuthPage> {
     }
     if (params['state'] != widget.expectedState) {
       _finish(
-        const _MetaOAuthResponse.error(
-          'Stato OAuth Meta non valido. Riprova.',
-        ),
+        const _MetaOAuthResponse.error('Stato OAuth Meta non valido. Riprova.'),
       );
       return;
     }

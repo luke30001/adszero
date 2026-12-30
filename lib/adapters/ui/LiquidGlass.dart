@@ -225,9 +225,7 @@ class GlassCard extends StatelessWidget {
                     Colors.white.withValues(alpha: fillAlpha - 0.1),
                   ],
                 ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.55),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
               ),
               child: InkWell(
                 borderRadius: borderRadius,
@@ -254,11 +252,7 @@ class GlassPill extends StatelessWidget {
     this.onTap,
     this.borderRadius,
     this.boxShadow = const <BoxShadow>[
-      BoxShadow(
-        color: Color(0x0D0E1220),
-        blurRadius: 18,
-        offset: Offset(0, 8),
-      ),
+      BoxShadow(color: Color(0x0D0E1220), blurRadius: 18, offset: Offset(0, 8)),
     ],
   });
 
@@ -272,13 +266,9 @@ class GlassPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final BorderRadius shape =
-        borderRadius ?? BorderRadius.circular(999);
+    final BorderRadius shape = borderRadius ?? BorderRadius.circular(999);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: shape,
-        boxShadow: boxShadow,
-      ),
+      decoration: BoxDecoration(borderRadius: shape, boxShadow: boxShadow),
       child: ClipRRect(
         borderRadius: shape,
         child: BackdropFilter(
@@ -289,9 +279,7 @@ class GlassPill extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: shape,
                 color: Colors.white.withValues(alpha: fillAlpha),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.85)),
               ),
               child: InkWell(
                 borderRadius: shape,
@@ -375,20 +363,14 @@ class LiquidHeader extends StatelessWidget {
       fillAlpha: 0.55,
       child: Row(
         children: <Widget>[
-          if (leading != null) ...<Widget>[
-            leading!,
-            const SizedBox(width: 8),
-          ],
+          if (leading != null) ...<Widget>[leading!, const SizedBox(width: 8)],
           Expanded(
             child: centerTitle && actions.isEmpty
                 ? Center(child: titleBlock)
                 : titleBlock,
           ),
           for (final Widget action in actions)
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: action,
-            ),
+            Padding(padding: const EdgeInsets.only(left: 4), child: action),
         ],
       ),
     );
@@ -404,6 +386,7 @@ class GlassIconButton extends StatelessWidget {
     this.onPressed,
     this.size = 40,
     this.color,
+    this.badgeCount = 0,
   });
 
   final Widget icon;
@@ -411,10 +394,11 @@ class GlassIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final double size;
   final Color? color;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
-    return GlassPill(
+    final Widget button = GlassPill(
       padding: EdgeInsets.zero,
       fillAlpha: 0.5,
       child: SizedBox(
@@ -428,6 +412,53 @@ class GlassIconButton extends StatelessWidget {
           tooltip: tooltip,
           onPressed: onPressed,
           icon: icon,
+        ),
+      ),
+    );
+    if (badgeCount <= 0) {
+      return button;
+    }
+    // Il badge sta fuori dal ClipRRect del GlassPill: dentro il cerchio
+    // verrebbe tagliato sui lati quando il conteggio ha più cifre.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        button,
+        Positioned(
+          top: 4,
+          right: 0,
+          child: IgnorePointer(child: _CountBadge(count: badgeCount)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Badge rosso con conteggio, a pillola per restare leggibile con più cifre.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final String label = count > 999 ? '999+' : '$count';
+    return Container(
+      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFFBC0B3B),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          height: 1,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -605,7 +636,11 @@ class GlassButton extends StatelessWidget {
           fontWeight: FontWeight.w700,
           fontSize: fontSize,
         ) ??
-        TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: fontSize);
+        TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: fontSize,
+        );
     final Widget iconWidget = icon == null
         ? const SizedBox.shrink()
         : Icon(icon, size: 18, color: color);
@@ -806,24 +841,7 @@ class _LiquidDockItem extends StatelessWidget {
           Positioned(
             top: -4,
             right: -10,
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xFFBC0B3B),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '${entry.badgeCount}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+            child: _CountBadge(count: entry.badgeCount),
           ),
       ],
     );
@@ -1225,10 +1243,7 @@ class LiquidGlassTheme {
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -1239,10 +1254,7 @@ class LiquidGlassTheme {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.86)),
           shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -1282,9 +1294,7 @@ class LiquidGlassTheme {
           fontWeight: FontWeight.w500,
           fontSize: 14,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.all(16),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

@@ -21,10 +21,14 @@ class BrandJsonMapper {
     final Object? logoHashRaw = json['LogoHash'] ?? json['logoHash'];
     final Object? logoB64 = json['LogoB64'];
     final Object? socialRaw = json['Social'] ?? json['social'];
+    final Object? colorsRaw = json['colors'] ?? json['Colors'];
     if (name is! String ||
         description is! String ||
         (logoHashRaw != null && logoHashRaw is! String) ||
         (logoB64 != null && logoB64 is! String) ||
+        (colorsRaw != null &&
+            (colorsRaw is! List ||
+                colorsRaw.any((Object? item) => item is! String))) ||
         (socialRaw != null &&
             (socialRaw is! List ||
                 socialRaw.any((Object? item) => item is! String)))) {
@@ -57,7 +61,15 @@ class BrandJsonMapper {
         }
       }
     }
-    return Brand(name, description, logo, social);
+    return Brand(
+      name,
+      description,
+      logo,
+      social,
+      colorsRaw is List
+          ? List<String>.unmodifiable(colorsRaw.cast<String>())
+          : const <String>[],
+    );
   }
 
   static String toWritable(Brand brand) {
@@ -66,6 +78,7 @@ class BrandJsonMapper {
       'name': brand.name,
       'Desc': brand.description,
       'LogoHash': logo?.hash,
+      if (brand.colors.isNotEmpty) 'colors': brand.colors,
       'Social': <String>[
         for (final Social social in brand.social)
           SocialJsonMapper.toWritable(social),

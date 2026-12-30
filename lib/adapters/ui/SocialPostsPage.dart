@@ -127,10 +127,13 @@ class _SocialPostsPageState extends State<SocialPostsPage> {
     Navigator.of(context).pop<Social>(_dirty ? _social : null);
   }
 
-  int get _riskyPostCount => CyberRiskSummary.riskyPostCount(_posts);
+  int get _riskyPostCount => _posts
+      .where((Post post) => !post.hide && CyberRiskSummary.isRiskyPost(post))
+      .length;
 
-  int get _hiddenPostCount =>
-      _posts.where((Post post) => post.hide).length;
+  int get _hiddenPostCount => _posts.where((Post post) => post.hide).length;
+
+  int get _visiblePostCount => _posts.length - _hiddenPostCount;
 
   Future<void> _openCyberRisk() async {
     final SocialPlatform? platform = _social.platform;
@@ -198,14 +201,11 @@ class _SocialPostsPageState extends State<SocialPostsPage> {
                                       ? 'Rischi cyber'
                                       : 'Rischi cyber: $riskyPostCount post a rischio',
                                   size: 36,
+                                  badgeCount: riskyPostCount,
                                   onPressed: _openCyberRisk,
-                                  icon: Badge(
-                                    isLabelVisible: riskyPostCount > 0,
-                                    label: Text('$riskyPostCount'),
-                                    child: const Icon(
-                                      Icons.shield_outlined,
-                                      size: 19,
-                                    ),
+                                  icon: const Icon(
+                                    Icons.shield_outlined,
+                                    size: 19,
                                   ),
                                 ),
                               ],
@@ -246,7 +246,7 @@ class _SocialPostsPageState extends State<SocialPostsPage> {
         children: <Widget>[
           _buildFilterPill(
             theme,
-            label: 'Tutti ${_posts.length}',
+            label: 'Visibili $_visiblePostCount',
             selected: _filter == _PostFilter.all,
             onTap: () => setState(() => _filter = _PostFilter.all),
           ),
@@ -380,8 +380,8 @@ class _SocialPostsPageState extends State<SocialPostsPage> {
     for (int index = 0; index < _posts.length; index++) {
       final Post post = _posts[index];
       final bool include = switch (_filter) {
-        _PostFilter.all => true,
-        _PostFilter.risky => CyberRiskSummary.isRiskyPost(post),
+        _PostFilter.all => !post.hide,
+        _PostFilter.risky => !post.hide && CyberRiskSummary.isRiskyPost(post),
         _PostFilter.hidden => post.hide,
       };
       if (include) {
@@ -415,11 +415,11 @@ class _SocialPostsPageState extends State<SocialPostsPage> {
                 ),
                 const SizedBox(height: 16),
                 Text(message, textAlign: TextAlign.center),
-                if (_filter != _PostFilter.all && _posts.isNotEmpty) ...<Widget>[
+                if (_filter != _PostFilter.all &&
+                    _posts.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 16),
                   GlassButton(
-                    onPressed: () =>
-                        setState(() => _filter = _PostFilter.all),
+                    onPressed: () => setState(() => _filter = _PostFilter.all),
                     label: 'Mostra tutti',
                     height: 46,
                     foregroundColor: LiquidColors.primary,

@@ -13,8 +13,10 @@ class SocialJsonMapper {
     final Object? credentials =
         source['credentials'] ?? source['json'] ?? const <String, dynamic>{};
     final Object? postsRaw = source['posts'] ?? source['Posts'];
+    final Object? autoSyncRaw = source['autoSync'] ?? source['AutoSync'];
     if (name is! String ||
         credentials is! Map ||
+        (autoSyncRaw != null && autoSyncRaw is! bool) ||
         (postsRaw != null && postsRaw is! List)) {
       throw const FormatException('Social JSON non valido.');
     }
@@ -30,7 +32,12 @@ class SocialJsonMapper {
         }
       }
     }
-    return Social(name, Map<String, dynamic>.from(credentials), posts);
+    return Social(
+      name,
+      Map<String, dynamic>.from(credentials),
+      posts,
+      autoSyncRaw == true,
+    );
   }
 
   static Social fromWritable(String source) {
@@ -48,6 +55,7 @@ class SocialJsonMapper {
     return <String, dynamic>{
       'name': social.name,
       'credentials': social.credentials,
+      if (social.autoSync) 'autoSync': true,
       if (includePosts)
         'posts': <String>[
           for (final Post post in social.posts) PostJsonMapper.toWritable(post),
